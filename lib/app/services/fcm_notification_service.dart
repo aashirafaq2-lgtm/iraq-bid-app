@@ -157,6 +157,16 @@ class FcmNotificationService {
 
   Future<void> requestPermissionAndSyncToken() async {
     try {
+      if (Platform.isIOS) {
+        final iosPlugin = _localNotifications
+            .resolvePlatformSpecificImplementation<
+                IOSFlutterLocalNotificationsPlugin>();
+        await iosPlugin?.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      }
       await init();
       if (Platform.isAndroid) {
         final androidPlugin = _localNotifications
