@@ -419,7 +419,7 @@ class ApiService {
         throw Exception('No user data received from server');
       }
       
-      await FcmNotificationService().requestPermissionAndSyncToken();
+      FcmNotificationService().requestPermissionAndSyncToken();
       return response.data;
     } catch (e) {
       if (kDebugMode) {
@@ -556,7 +556,7 @@ class ApiService {
             print('   Phone: $normalizedPhone');
           }
         }
-        await FcmNotificationService().requestPermissionAndSyncToken();
+        FcmNotificationService().requestPermissionAndSyncToken();
       } else {
         if (kDebugMode) {
           print('⚠️ [TOKEN SAVE] No access token in response - cannot save');
@@ -653,7 +653,7 @@ class ApiService {
         // We only clear it in register, as per user request to separate it from login
         await _clearPendingReferralCode();
       }
-      await FcmNotificationService().requestPermissionAndSyncToken();
+      FcmNotificationService().requestPermissionAndSyncToken();
       
       if (kDebugMode) {
         print('✅ Fetched 1 record (new user)');
@@ -763,7 +763,7 @@ class ApiService {
           print('✅ User data saved to storage');
         }
       }
-      await FcmNotificationService().requestPermissionAndSyncToken();
+      FcmNotificationService().requestPermissionAndSyncToken();
 
       return response.data;
     } catch (e) {
