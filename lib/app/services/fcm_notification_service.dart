@@ -157,6 +157,7 @@ class FcmNotificationService {
 
   Future<void> requestPermissionAndSyncToken() async {
     try {
+      await init();
       if (Platform.isIOS) {
         final iosPlugin = _localNotifications
             .resolvePlatformSpecificImplementation<
@@ -167,7 +168,6 @@ class FcmNotificationService {
           sound: true,
         );
       }
-      await init();
       if (Platform.isAndroid) {
         final androidPlugin = _localNotifications
             .resolvePlatformSpecificImplementation<
@@ -228,16 +228,17 @@ class FcmNotificationService {
         String? apnsToken = await _fcm.getAPNSToken();
         int retries = 0;
         // APNs token generation can take a few seconds on fresh installs
-        while (apnsToken == null && retries < 15) {
-          await Future.delayed(const Duration(milliseconds: 600));
+        while (apnsToken == null && retries < 20) {
+          await Future.delayed(const Duration(milliseconds: 500));
           apnsToken = await _fcm.getAPNSToken();
           retries++;
         }
         if (apnsToken == null) {
           await apiService.logFcmClientEvent('apns_token_null');
           if (kDebugMode) {
-            print('⚠️ [FCM iOS] APNs token still null after retries');
+            print('⚠️ [FCM iOS] APNs token still null after retries (waiting for onTokenRefresh)');
           }
+          return;
         } else {
           await apiService.logFcmClientEvent('apns_token_ok');
         }
@@ -259,11 +260,17 @@ class FcmNotificationService {
   Future<void> _registerTokenWithBackend(String fcmToken) async {
     try {
       final platform = Platform.isIOS ? 'ios' : 'android';
-      await apiService.registerFcmToken(fcmToken, platform);
-      if (kDebugMode) {
-        print('✅ FCM Token successfully synced to Iraq Bid database');
+      final ok = await apiService.registerFcmToken(fcmToken, platform);
+      if (ok) {
+        await apiService.logFcmClientEvent('register_ok', detail: platform);
+        if (kDebugMode) {
+          print('✅ FCM Token successfully synced to Iraq Bid database');
+        }
+      } else {
+        await apiService.logFcmClientEvent('register_failed', detail: platform);
       }
     } catch (e) {
+      await apiService.logFcmClientEvent('register_err', detail: e.toString());
       if (kDebugMode) {
         print('❌ FCM Token sync failed: $e');
       }

@@ -2584,10 +2584,10 @@ class ApiService {
     } catch (_) {}
   }
 
-  Future<void> registerFcmToken(String fcmToken, String platform) async {
+  Future<bool> registerFcmToken(String fcmToken, String platform) async {
     try {
       final token = await StorageService.getAccessToken();
-      await _dio.post(
+      final res = await _dio.post(
         'notifications/register-device',
         data: {
           'fcm_token': fcmToken,
@@ -2598,10 +2598,12 @@ class ApiService {
           if (token != null) 'Authorization': 'Bearer $token',
         }),
       );
+      return res.statusCode != null && res.statusCode! >= 200 && res.statusCode! < 300;
     } catch (e) {
       if (kDebugMode) {
         print('❌ [registerFcmToken] Error: $e');
       }
+      return false;
     }
   }
 
