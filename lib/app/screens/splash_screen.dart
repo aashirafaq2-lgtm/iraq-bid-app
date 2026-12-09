@@ -59,46 +59,58 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Stack(
-        children: [
-          // 1. Soft Ambient Luxury Gradient Orbs
-          Positioned(
-            top: -size.width * 0.35,
-            right: -size.width * 0.25,
-            child: Container(
-              width: size.width * 0.9,
-              height: size.width * 0.9,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    Color(0x220284C7),
-                    Color(0x0838BDF8),
-                    Colors.transparent,
-                  ],
+      backgroundColor: const Color(0xFF060913),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFF060913),
+              Color(0xFF0B1120),
+              Color(0xFF060913),
+            ],
+          ),
+        ),
+        child: Stack(
+          children: [
+            // 1. Soft Ambient Luxury Gold & Blue Gradient Orbs
+            Positioned(
+              top: -size.width * 0.30,
+              right: -size.width * 0.20,
+              child: Container(
+                width: size.width * 0.85,
+                height: size.width * 0.85,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      Color(0x2AF59E0B),
+                      Color(0x0CFBBF24),
+                      Colors.transparent,
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            bottom: -size.width * 0.35,
-            left: -size.width * 0.25,
-            child: Container(
-              width: size.width * 0.85,
-              height: size.width * 0.85,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    Color(0x18F59E0B),
-                    Color(0x06FEF08A),
-                    Colors.transparent,
-                  ],
+            Positioned(
+              bottom: -size.width * 0.30,
+              left: -size.width * 0.20,
+              child: Container(
+                width: size.width * 0.80,
+                height: size.width * 0.80,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      Color(0x220284C7),
+                      Color(0x0838BDF8),
+                      Colors.transparent,
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
 
           // 2. Central Ultra-Luxury Branding
           Center(
@@ -123,14 +135,15 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                         color: Colors.transparent,
                       ),
                       child: Image.asset(
-                        'assets/images/iraq_bid_logo.png',
+                        'assets/images/logo_transparent.png',
                         fit: BoxFit.contain,
                       ),
                     ),
                   )
                       .animate()
-                      .scaleXY(begin: 0.6, end: 1.0, duration: 800.ms, curve: Curves.easeOutBack)
-                      .fadeIn(duration: 600.ms),
+                      .scaleXY(begin: 0.55, end: 1.0, duration: 850.ms, curve: Curves.easeOutBack)
+                      .fadeIn(duration: 600.ms)
+                      .shimmer(delay: 500.ms, duration: 1400.ms, color: const Color(0x55FBBF24)),
 
                   const SizedBox(height: 16),
 
@@ -146,7 +159,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                       fontFamily: 'Cairo',
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF64748B),
+                      color: Color(0xFFCBD5E1),
                     ),
                   )
                       .animate()
@@ -162,8 +175,8 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: const LinearProgressIndicator(
-                        backgroundColor: Color(0xFFF1F5F9),
-                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0284C7)),
+                        backgroundColor: Color(0xFF1E293B),
+                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFF59E0B)),
                       ),
                     ),
                   )
@@ -185,7 +198,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 const Icon(
                   Icons.verified_user_rounded,
                   size: 15,
-                  color: Color(0xFF0284C7),
+                  color: Color(0xFFF59E0B),
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -196,7 +209,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                     fontFamily: 'Cairo',
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
+                    color: Color(0xFF94A3B8),
                   ),
                 ),
               ],
@@ -205,6 +218,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               .animate()
               .fadeIn(delay: 950.ms, duration: 600.ms),
         ],
+        ),
       ),
     );
   }

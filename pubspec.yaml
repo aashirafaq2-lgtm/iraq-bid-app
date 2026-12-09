@@ -57,7 +57,8 @@ dev_dependencies:
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path: "assets/logo.png"
+  remove_alpha_ios: true
+  image_path: "assets/images/app_icon.png"
 
 flutter:
   uses-material-design: true
