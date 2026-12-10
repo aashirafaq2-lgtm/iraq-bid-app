@@ -309,7 +309,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
     );
   }
 
-  String get _enteredOTP => _otpControllers.map((c) => c.text).join();
+  String get _enteredOTP => _otpControllers[0].text.trim();
 
   Future<void> _handleOTPVerify() async {
     final otp = _enteredOTP;
@@ -825,76 +825,64 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 6-digit OTP Row
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(6, (index) {
-            return Container(
-              width: 48,
-              height: 56,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _otpControllers[index].text.isNotEmpty
-                      ? const Color(0xFF0284C7)
-                      : const Color(0xFFE2E8F0),
-                  width: _otpControllers[index].text.isNotEmpty ? 1.5 : 1.0,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+        // Single 6-digit numeric OTP input box
+        Container(
+          height: 58,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: _otpControllers[0].text.isNotEmpty
+                  ? const Color(0xFF0284C7)
+                  : const Color(0xFFE2E8F0),
+              width: _otpControllers[0].text.isNotEmpty ? 1.5 : 1.0,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
               ),
-              child: Center(
-                child: TextField(
-                  controller: _otpControllers[index],
-                  focusNode: _otpFocusNodes[index],
-                  textAlign: TextAlign.center,
-                  keyboardType: TextInputType.number,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF0F172A),
-                    backgroundColor: Colors.transparent,
-                  ),
-                  decoration: const InputDecoration(
-                    counterText: '',
-                    border: InputBorder.none,
-                    filled: false,
-                    fillColor: Colors.transparent,
-                  ),
-                  onChanged: (val) {
-                    if (val.length > 1) {
-                      final digits = val.replaceAll(RegExp(r'\D'), '');
-                      for (int i = 0; i < 6 && (index + i) < 6 && i < digits.length; i++) {
-                        _otpControllers[index + i].text = digits[i];
-                      }
-                      final nextIndex = (index + digits.length).clamp(0, 5);
-                      _otpFocusNodes[nextIndex].requestFocus();
-                      setState(() {});
-                      if (_enteredOTP.length == 6) {
-                        _handleOTPVerify();
-                      }
-                      return;
-                    }
-                    if (val.isNotEmpty && index < 5) {
-                      _otpFocusNodes[index + 1].requestFocus();
-                    } else if (val.isEmpty && index > 0) {
-                      _otpFocusNodes[index - 1].requestFocus();
-                    }
-                    setState(() {});
-                    if (_enteredOTP.length == 6) {
-                      _handleOTPVerify();
-                    }
-                  },
-                ),
+            ],
+          ),
+          child: Center(
+            child: TextField(
+              controller: _otpControllers[0],
+              focusNode: _otpFocusNodes[0],
+              textAlign: TextAlign.center,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6),
+              ],
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 8,
+                color: Color(0xFF0F172A),
               ),
-            );
-          }),
+              decoration: const InputDecoration(
+                counterText: '',
+                hintText: 'Enter 6-digit code',
+                hintStyle: TextStyle(
+                  fontSize: 16,
+                  letterSpacing: 0.5,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF94A3B8),
+                ),
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                filled: false,
+              ),
+              onChanged: (val) {
+                setState(() {});
+                if (val.trim().length == 6 && !_isLoading) {
+                  _handleOTPVerify();
+                }
+              },
+            ),
+          ),
         ),
 
         const SizedBox(height: 24),
