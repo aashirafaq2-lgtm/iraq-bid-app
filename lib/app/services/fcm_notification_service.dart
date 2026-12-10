@@ -86,7 +86,10 @@ class FcmNotificationService {
       }
 
       // 1b. Initialize local notifications & Android channel
-      await _initLocalNotifications();
+      await _initLocalNotifications().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () {},
+      );
 
       // 2. Set background messaging handler
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
@@ -96,7 +99,7 @@ class FcmNotificationService {
         alert: true,
         badge: true,
         sound: true,
-      );
+      ).timeout(const Duration(seconds: 3), onTimeout: () {});
 
       // 4. Token refresh listener
       _fcm.onTokenRefresh.listen((newToken) async {
@@ -140,7 +143,10 @@ class FcmNotificationService {
       });
 
       // 7. Check if app was opened from a terminated state notification click
-      final initialMessage = await _fcm.getInitialMessage();
+      final initialMessage = await _fcm.getInitialMessage().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () => null,
+      );
       if (initialMessage != null) {
         _handleNotificationClick(initialMessage.data);
       }
