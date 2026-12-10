@@ -67,9 +67,15 @@ class AppRouter {
 
   static final GoRouter router = GoRouter(
     initialLocation: '/splash',
+    errorBuilder: (context, state) => const HomeScreen(),
     redirect: (context, state) async {
       final isLoggedIn = await StorageService.isLoggedIn();
       final location = state.uri.path;
+
+      // Handle deep links (e.g. iraqbid://invite/?click_id=...) cleanly
+      if (state.uri.scheme == 'iraqbid' || location == '/invite' || location.isEmpty) {
+        return '/home';
+      }
 
       // Public routes - no auth required (users can browse)
       if (location == '/splash' || location == '/auth') {
