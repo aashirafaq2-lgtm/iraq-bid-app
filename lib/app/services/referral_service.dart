@@ -162,7 +162,7 @@ class ReferralService {
       // Fallback: IP-based deferred deep link match from backend
       try {
         final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 5), receiveTimeout: const Duration(seconds: 5)));
-        final res = await dio.get('https://api.iraqbid.net/api/referrals/deferred-match');
+        final res = await dio.get('https://api.iraqbid.net/api/referral/deferred-match');
         if (res.statusCode == 200 && res.data is Map && res.data['success'] == true) {
           final code = res.data['referral_code']?.toString().trim();
           if (code != null && code.isNotEmpty) {
