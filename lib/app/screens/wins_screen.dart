@@ -401,9 +401,11 @@ class _ExactWonCard extends StatelessWidget {
     // Category tag
     final categoryStr = _inferCategory(title);
 
-    // Status Pill: "Pending" (orange) or "Delivered" (green)
-    final statusStr = (bid['order_status'] ?? bid['status'] ?? '').toString().toLowerCase();
+    // Status Pill: "Pending" (orange), "Shipped" (blue), "Delivered" (green), or "Cancelled" (red)
+    final statusStr = (bid['order_status'] ?? bid['delivery_status'] ?? bid['status'] ?? '').toString().toLowerCase();
     final isDelivered = statusStr == 'delivered' || statusStr == 'completed';
+    final isCancelled = statusStr == 'cancelled' || statusStr == 'canceled' || statusStr == 'rejected';
+    final isShipped = statusStr == 'shipped' || statusStr == 'in_transit' || statusStr == 'out_for_delivery';
 
     return GestureDetector(
       onTap: () {
@@ -713,7 +715,7 @@ class _ExactWonCard extends StatelessWidget {
                         ],
                       ),
 
-                      // Status Badge (Pending / Delivered)
+                      // Status Badge (Delivered / Cancelled / Shipped / Pending)
                       if (isDelivered)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
@@ -733,6 +735,54 @@ class _ExactWonCard extends StatelessWidget {
                                   fontSize: 9.5,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF16A34A),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else if (isCancelled)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF2F2),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFFECACA)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.cancel_outlined, size: 12, color: Color(0xFFDC2626)),
+                              const SizedBox(width: 4),
+                              Text(
+                                _t('Cancelled', 'ملغي'),
+                                style: const TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFFDC2626),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else if (isShipped)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFBFDBFE)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.local_shipping_outlined, size: 12, color: Color(0xFF2563EB)),
+                              const SizedBox(width: 4),
+                              Text(
+                                _t('Shipped', 'تم الشحن'),
+                                style: const TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF2563EB),
                                 ),
                               ),
                             ],
