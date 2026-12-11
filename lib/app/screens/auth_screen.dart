@@ -145,19 +145,16 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
     } catch (e) {
       setState(() => _isLoading = false);
       if (mounted) {
-        if (e is DioException && (e.response?.statusCode == 404 || e.response?.statusCode == 400)) {
-          final resData = e.response?.data;
-          final msg = (resData is Map ? resData['message']?.toString() : resData?.toString())?.toLowerCase() ?? '';
-          final isUserNotFound = (resData is Map && resData['code'] == 'USER_NOT_FOUND') ||
-              msg.contains('not registered') ||
-              msg.contains('not found') ||
-              msg.contains('account') ||
-              msg.contains('مسجل') ||
-              msg.contains('غير موجود');
-          if (isUserNotFound) {
-            _showNoAccountDialog();
-            return;
-          }
+        final errStr = e.toString().toLowerCase();
+        final isUserNotFound = errStr.contains('not registered') ||
+            errStr.contains('not found') ||
+            errStr.contains('user_not_found') ||
+            errStr.contains('مسجل') ||
+            errStr.contains('غير موجود') ||
+            (e is DioException && (e.response?.statusCode == 404 || e.response?.statusCode == 400));
+        if (isUserNotFound) {
+          _showNoAccountDialog();
+          return;
         }
         if (e is DioException && e.response?.statusCode == 403) {
           final resData = e.response?.data;
