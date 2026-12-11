@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:dio/dio.dart';
 
 /// Service to handle unique referral links and automatic attribution
 /// Zero manual referral code entry required.
@@ -152,6 +153,23 @@ class ReferralService {
 
       final clipData = await Clipboard.getData(Clipboard.kTextPlain);
       final text = clipData?.text?.trim() ?? '';
+      if (text.isNotEmpty) {
+        await handleDeepLink(text);
+        final afterClip = await getPendingReferralToken();
+        if (afterClip != null && afterClip.isNotEmpty) return;
+      }
+
+      // Fallback: IP-based deferred deep link match from backend
+      try {
+        final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 5), receiveTimeout: const Duration(seconds: 5)));
+        final res = await dio.get('https://api.iraqbid.net/api/referrals/deferred-match');
+        if (res.statusCode == 200 && res.data is Map && res.data['success'] == true) {
+          final code = res.data['referral_code']?.toString().trim();
+          if (code != null && code.isNotEmpty) {
+            await savePendingReferral(token: code, source: 'deferred');
+          }
+        }
+      } catch (_) {}
       if (text.startsWith('IRAQBID_REF:')) {
         final parts = text.split(':');
         if (parts.length >= 2 && parts[1].isNotEmpty) {

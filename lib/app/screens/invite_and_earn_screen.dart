@@ -91,12 +91,21 @@ class _InviteAndEarnScreenState extends State<InviteAndEarnScreen> with SingleTi
     );
   }
 
-  void _shareReferralCode(bool isAr) {
-    if (_referralCode == null) return;
+  Future<void> _shareReferralCode(bool isAr) async {
+    if (_referralCode == null || _referralCode!.isEmpty) return;
+    final inviteUrl = 'https://link.iraqbid.net/invite/$_referralCode';
     final text = isAr
-        ? 'انضم إلي في تطبيق مزاد العراق واحصل على مكافأة حصرية عند التسجيل! استخدم كود الإحالة الخاص بي: $_referralCode\nhttps://iraqbid.net'
-        : 'Join me on Iraq Bid app and claim exclusive bidding bonuses! Use my referral code: $_referralCode\nhttps://iraqbid.net';
-    Share.share(text);
+        ? 'انضم إلي في تطبيق مزاد العراق! حمّل التطبيق عبر الرابط: $inviteUrl'
+        : 'Join me on Iraq Bid! Download the app using my invite link: $inviteUrl';
+    try {
+      final box = context.findRenderObject() as RenderBox?;
+      final origin = box != null
+          ? box.localToGlobal(Offset.zero) & box.size
+          : const Rect.fromLTWH(0, 0, 100, 100);
+      await Share.share(text, sharePositionOrigin: origin);
+    } catch (_) {
+      _copyToClipboard(inviteUrl, isAr);
+    }
   }
 
   @override
