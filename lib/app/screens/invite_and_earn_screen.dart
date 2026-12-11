@@ -92,8 +92,10 @@ class _InviteAndEarnScreenState extends State<InviteAndEarnScreen> with SingleTi
   }
 
   Future<void> _shareReferralCode(bool isAr) async {
-    if (_referralCode == null || _referralCode!.isEmpty) return;
-    final inviteUrl = 'https://link.iraqbid.net/invite/$_referralCode';
+    final code = _referralCode;
+    final inviteUrl = (code != null && code.isNotEmpty)
+        ? 'https://link.iraqbid.net/invite/$code'
+        : 'https://link.iraqbid.net';
     final text = isAr
         ? 'انضم إلي في تطبيق مزاد العراق! حمّل التطبيق عبر الرابط: $inviteUrl'
         : 'Join me on Iraq Bid! Download the app using my invite link: $inviteUrl';
