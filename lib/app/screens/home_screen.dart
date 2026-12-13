@@ -130,6 +130,7 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
       child: Scaffold(
         backgroundColor: Colors.white,
         drawer: const AppDrawer(),
+        endDrawer: const AppDrawer(),
         body: SafeArea(
           bottom: false,
           child: Column(
