@@ -49,8 +49,7 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
   String _normalizedPhone = '';
   bool _isLoading = false;
   bool _isPhoneValid = false;
-  final List<TextEditingController> _otpControllers = List.generate(6, (index) => TextEditingController());
-  final List<FocusNode> _otpFocusNodes = List.generate(6, (index) => FocusNode());
+  final TextEditingController _otpController = TextEditingController();
 
   late AnimationController _animController;
   late Animation<double> _fadeAnim;
@@ -84,12 +83,7 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
     _cityController.dispose();
     _areaController.dispose();
     _referralController.dispose();
-    for (var controller in _otpControllers) {
-      controller.dispose();
-    }
-    for (var node in _otpFocusNodes) {
-      node.dispose();
-    }
+    _otpController.dispose();
     super.dispose();
   }
 
@@ -186,7 +180,7 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
   }
 
   Future<void> _handleVerifyOTP() async {
-    final otp = _otpControllers.map((e) => e.text).join();
+    final otp = _otpController.text.trim();
     if (otp.length != 6) return;
 
     setState(() => _isLoading = true);
@@ -862,44 +856,36 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
         ),
         const SizedBox(height: 32),
 
-        // OTP Row
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(6, (index) {
-            return Container(
-              width: 48,
-              height: 56,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _otpControllers[index].text.isNotEmpty
-                      ? const Color(0xFF0284C7)
-                      : const Color(0xFFE2E8F0),
-                  width: 1.5,
-                ),
+        // Single OTP Box (Easy Paste)
+        Container(
+          height: 56,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: _otpController.text.trim().length == 6
+                  ? const Color(0xFF0284C7)
+                  : const Color(0xFFE2E8F0),
+              width: 1.5,
+            ),
+          ),
+          child: Center(
+            child: TextField(
+              controller: _otpController,
+              textAlign: TextAlign.center,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, letterSpacing: 4),
+              decoration: InputDecoration(
+                counterText: '',
+                border: InputBorder.none,
+                hintText: LanguageService.isArabic ? 'أدخل الرمز المكون من 6 أرقام' : 'Enter 6-digit code',
+                hintStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, letterSpacing: 0, color: Color(0xFF94A3B8)),
               ),
-              child: Center(
-                child: TextField(
-                  controller: _otpControllers[index],
-                  focusNode: _otpFocusNodes[index],
-                  textAlign: TextAlign.center,
-                  keyboardType: TextInputType.number,
-                  maxLength: 1,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  decoration: const InputDecoration(counterText: '', border: InputBorder.none),
-                  onChanged: (val) {
-                    if (val.isNotEmpty && index < 5) {
-                      _otpFocusNodes[index + 1].requestFocus();
-                    } else if (val.isEmpty && index > 0) {
-                      _otpFocusNodes[index - 1].requestFocus();
-                    }
-                    setState(() {});
-                  },
-                ),
-              ),
-            );
-          }),
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
         ),
 
         const SizedBox(height: 32),
@@ -908,7 +894,7 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
         SizedBox(
           height: 52,
           child: ElevatedButton(
-            onPressed: (_isLoading || _otpControllers.any((c) => c.text.isEmpty))
+            onPressed: (_isLoading || _otpController.text.trim().length != 6)
                 ? null
                 : _handleVerifyOTP,
             style: ElevatedButton.styleFrom(
