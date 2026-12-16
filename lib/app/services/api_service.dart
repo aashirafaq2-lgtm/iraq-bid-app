@@ -444,6 +444,8 @@ class ApiService {
     String otp, {
     String? type,
     String? name,
+    String? city,
+    String? address,
   }) async {
     try {
       if (kDebugMode) {
@@ -477,6 +479,8 @@ class ApiService {
         'otp': otp,
         if (type != null) 'type': type,
         if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+        if (city != null && city.trim().isNotEmpty) 'city': city.trim(),
+        if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
         if (pendingRefToken != null) 'referral_token': pendingRefToken,
         if (pendingRefToken != null) 'referral_source': pendingRefSource,
       };
