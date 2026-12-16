@@ -634,14 +634,47 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
                     setState(() => _currentImageIndex = idx);
                   },
                   itemBuilder: (context, idx) {
-                    return CachedNetworkImage(
-                      imageUrl: images[idx],
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => const Center(
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      errorWidget: (_, __, ___) => const Center(
-                        child: Icon(Icons.image_not_supported_outlined, size: 60, color: Color(0xFF94A3B8)),
+                    return GestureDetector(
+                      onTap: () {
+                        showDialog(
+                          context: context,
+                          builder: (_) => Dialog(
+                            backgroundColor: Colors.black,
+                            insetPadding: EdgeInsets.zero,
+                            child: Stack(
+                              children: [
+                                InteractiveViewer(
+                                  minScale: 0.8,
+                                  maxScale: 4.0,
+                                  child: Center(
+                                    child: CachedNetworkImage(
+                                      imageUrl: images[idx],
+                                      fit: BoxFit.contain,
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  top: 40,
+                                  right: 16,
+                                  child: IconButton(
+                                    icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                                    onPressed: () => Navigator.of(context).pop(),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                      child: CachedNetworkImage(
+                        imageUrl: images[idx],
+                        fit: BoxFit.contain,
+                        placeholder: (_, __) => const Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        errorWidget: (_, __, ___) => const Center(
+                          child: Icon(Icons.image_not_supported_outlined, size: 60, color: Color(0xFF94A3B8)),
+                        ),
                       ),
                     );
                   },
