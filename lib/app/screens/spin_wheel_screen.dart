@@ -11,8 +11,9 @@ class SpinWheelScreen extends StatefulWidget {
   State<SpinWheelScreen> createState() => _SpinWheelScreenState();
 }
 
-class _SpinWheelScreenState extends State<SpinWheelScreen> with SingleTickerProviderStateMixin {
+class _SpinWheelScreenState extends State<SpinWheelScreen> with TickerProviderStateMixin {
   late AnimationController _ctrl;
+  late AnimationController _ledCtrl;
   Animation<double>? _anim;
   double _currentAngle = 0;
 
@@ -33,12 +34,14 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with SingleTickerProv
     _ctrl.addListener(() {
       if (_anim != null) setState(() => _currentAngle = _anim!.value);
     });
+    _ledCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
     _loadStatus();
   }
 
   @override
   void dispose() {
     _ctrl.dispose();
+    _ledCtrl.dispose();
     super.dispose();
   }
 
@@ -154,18 +157,32 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with SingleTickerProv
                   Stack(
                     alignment: Alignment.topCenter,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 14),
-                        child: Transform.rotate(
-                          angle: _currentAngle,
-                          child: SizedBox(
-                            width: 270,
-                            height: 270,
-                            child: CustomPaint(painter: _WheelPainter(_labels)),
+                      Column(
+                        children: [
+                          const SizedBox(height: 14),
+                          AnimatedBuilder(
+                            animation: _ledCtrl,
+                            builder: (_, __) => Transform.rotate(
+                              angle: _currentAngle,
+                              child: SizedBox(
+                                width: 280,
+                                height: 280,
+                                child: CustomPaint(painter: _WheelPainter(_labels, _ledCtrl.value)),
+                              ),
+                            ),
                           ),
-                        ),
+                          Container(
+                            width: 170,
+                            height: 16,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(colors: [Color(0xFF9333EA), Color(0xFFF59E0B), Color(0xFF9333EA)]),
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [BoxShadow(color: const Color(0xFFF59E0B).withValues(alpha: 0.45), blurRadius: 12)],
+                            ),
+                          ),
+                        ],
                       ),
-                      const Icon(Icons.arrow_drop_down_rounded, size: 42, color: Color(0xFFF59E0B)),
+                      const Icon(Icons.arrow_drop_down_rounded, size: 46, color: Color(0xFFF59E0B)),
                     ],
                   ),
                   const SizedBox(height: 24),
@@ -253,7 +270,8 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with SingleTickerProv
 
 class _WheelPainter extends CustomPainter {
   final List<String> labels;
-  _WheelPainter(this.labels);
+  final double ledPhase;
+  _WheelPainter(this.labels, this.ledPhase);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -261,10 +279,19 @@ class _WheelPainter extends CustomPainter {
     final radius = size.width / 2;
     final sweep = (2 * pi) / labels.length;
 
-    final borderPaint = Paint()..color = const Color(0xFFF59E0B);
-    canvas.drawCircle(center, radius, borderPaint);
+    canvas.drawCircle(center, radius, Paint()..color = const Color(0xFFF59E0B));
+    canvas.drawCircle(center, radius - 4, Paint()..color = const Color(0xFFD97706));
 
-    final innerR = radius - 10;
+    // Animated golden LED bulbs around the rim
+    for (int b = 0; b < 18; b++) {
+      final a = (2 * pi / 18) * b;
+      final bx = center.dx + (radius - 6) * cos(a);
+      final by = center.dy + (radius - 6) * sin(a);
+      final lit = (b.isEven ? ledPhase : 1.0 - ledPhase) > 0.45;
+      canvas.drawCircle(Offset(bx, by), 3.2, Paint()..color = lit ? const Color(0xFFFEF08A) : const Color(0xFF92400E));
+    }
+
+    final innerR = radius - 14;
     for (int i = 0; i < labels.length; i++) {
       final paint = Paint()
         ..color = i.isEven ? const Color(0xFF6D28D9) : const Color(0xFFF97316);
