@@ -193,6 +193,8 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
           otp,
           type: 'register',
           name: _fullNameController.text.trim(),
+          city: _cityController.text.trim(),
+          address: _areaController.text.trim(),
         );
       } catch (err) {
         rethrow;
