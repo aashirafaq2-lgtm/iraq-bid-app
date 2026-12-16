@@ -28,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
   List<ProductModel> _products = [];
   bool _isLoading = true;
   Timer? _searchDebounce;
+  Timer? _expiryTimer;
   int _gridColumns = 3; // 3 = 3-in-line (default), 2 = 2-in-line, 1 = 1-in-line
 
   // In-memory cache for ultra-fast instant UI rendering
@@ -50,6 +51,16 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
   void initState() {
     super.initState();
     _loadProducts();
+    _expiryTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (!mounted || _products.isEmpty) return;
+      final now = DateTime.now();
+      final hasExpired = _products.any((p) => p.auctionEndTime != null && !p.auctionEndTime!.isAfter(now));
+      if (hasExpired) {
+        setState(() {
+          _products.removeWhere((p) => p.auctionEndTime != null && !p.auctionEndTime!.isAfter(now));
+        });
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FcmNotificationService().requestPermissionAndSyncToken();
     });
@@ -58,6 +69,7 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
   @override
   void dispose() {
     _searchDebounce?.cancel();
+    _expiryTimer?.cancel();
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -65,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
 
   void _onSearchChanged(String query) {
     _searchDebounce?.cancel();
+    _expiryTimer?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 350), () {
       _loadProducts(reset: true);
     });
@@ -117,6 +130,16 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
         _selectedCategory = categoryName;
       });
       _loadProducts();
+    _expiryTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (!mounted || _products.isEmpty) return;
+      final now = DateTime.now();
+      final hasExpired = _products.any((p) => p.auctionEndTime != null && !p.auctionEndTime!.isAfter(now));
+      if (hasExpired) {
+        setState(() {
+          _products.removeWhere((p) => p.auctionEndTime != null && !p.auctionEndTime!.isAfter(now));
+        });
+      }
+    });
     }
   }
 
