@@ -296,12 +296,9 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with TickerProviderSt
                                       onPressed: () => Navigator.pop(context),
                                     ),
                                   ),
-                                  const Expanded(
-                                    child: Column(
-                                      children: [
-                                        Text('iraQ', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF0F172A), height: 1)),
-                                        Text('BID', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFF59E0B), letterSpacing: 1.5)),
-                                      ],
+                                  Expanded(
+                                    child: Center(
+                                      child: Image.asset('assets/images/app_logo.png', height: 34, fit: BoxFit.contain),
                                     ),
                                   ),
                                   const SizedBox(width: 44),
