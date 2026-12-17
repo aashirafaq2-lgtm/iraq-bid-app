@@ -462,7 +462,7 @@ class _ExactWonCard extends StatelessWidget {
                       Row(
                         children: [
                           // Item/Order Number Badge
-                          if ((bid['order_id'] ?? bid['orderId'] ?? bid['product_id'] ?? bid['productId']) != null)
+                          if ((bid['barcode'] ?? bid['item_barcode'] ?? bid['order_id'] ?? bid['orderId'] ?? bid['product_id'] ?? bid['productId']) != null)
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                               margin: const EdgeInsets.only(right: 6),
@@ -472,7 +472,7 @@ class _ExactWonCard extends StatelessWidget {
                                 border: Border.all(color: const Color(0xFFFDBA74), width: 0.8),
                               ),
                               child: Text(
-                                '#${bid['order_id'] ?? bid['orderId'] ?? bid['product_id'] ?? bid['productId']}',
+                                '${bid['barcode'] ?? bid['item_barcode'] ?? '#${bid['order_id'] ?? bid['orderId'] ?? bid['product_id'] ?? bid['productId']}'}',
                                 style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,

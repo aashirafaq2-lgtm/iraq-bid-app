@@ -433,9 +433,9 @@ class _InviteAndEarnScreenState extends State<InviteAndEarnScreen> with SingleTi
                                       color: const Color(0xFF10B981).withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    child: const Text(
-                                      '+ \$5.00',
-                                      style: TextStyle(
+                                    child: Text(
+                                      '+ \$${(double.tryParse((item['amount'] ?? item['reward_amount'] ?? '1.00').toString()) ?? 1.0).toStringAsFixed(2)}',
+                                      style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                         color: Color(0xFF10B981),
