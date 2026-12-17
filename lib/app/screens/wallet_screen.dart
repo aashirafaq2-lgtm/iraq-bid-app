@@ -288,7 +288,7 @@ class _WalletScreenState extends State<WalletScreen> {
       );
     }
 
-    final balance = _safeToDouble(_walletData?['balance'] ?? 0);
+    final balance = _safeToDouble(_walletData?['balance'] ?? _walletData?['total_balance'] ?? 0);
     final totalEarned = _safeToDouble(_walletData?['total_earned'] ?? 0);
     final totalSpent = _safeToDouble(_walletData?['total_spent'] ?? 0);
     final transactions = (_walletData?['transactions'] as List?) ?? [];
