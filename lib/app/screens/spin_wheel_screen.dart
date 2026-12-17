@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../services/language_service.dart';
 import '../services/storage_service.dart';
 import 'spin_invite_screen.dart';
 
@@ -17,6 +20,8 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with TickerProviderSt
   late AnimationController _celebrateCtrl;
   Animation<double>? _anim;
   double _currentAngle = 0;
+  Timer? _countdownTimer;
+  Duration _nextSpinIn = Duration.zero;
 
   bool _loading = true;
   bool _spinning = false;
@@ -40,11 +45,24 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with TickerProviderSt
     });
     _ledCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 750))..repeat(reverse: true);
     _celebrateCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200));
+    _updateNextSpinCountdown();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) _updateNextSpinCountdown();
+    });
     _loadStatus();
+  }
+
+  void _updateNextSpinCountdown() {
+    final now = DateTime.now().toUtc();
+    final tomorrow = DateTime.utc(now.year, now.month, now.day + 1);
+    setState(() {
+      _nextSpinIn = tomorrow.difference(now);
+    });
   }
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     _ctrl.dispose();
     _ledCtrl.dispose();
     _celebrateCtrl.dispose();
@@ -60,12 +78,9 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with TickerProviderSt
     }
     try {
       final token = await StorageService.getToken();
-      if (token == null) {
+      if (token == null || token.isEmpty) {
         if (mounted) {
-          setState(() {
-            _loading = false;
-            _errorMsg = 'Please sign in to spin the wheel.';
-          });
+          context.go('/auth');
         }
         return;
       }
@@ -152,6 +167,7 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with TickerProviderSt
         var delta = targetMod - currentMod;
         if (delta <= 0) delta += 2 * pi;
 
+        if (!mounted) return;
         final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
         if (reduceMotion) {
           setState(() => _currentAngle = _currentAngle + delta);
@@ -220,10 +236,16 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with TickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    final isAr = LanguageService.isArabic;
     final totalLeft = _dailyRemaining + _extraSpins;
     final wheelSize = (MediaQuery.of(context).size.width * 0.72).clamp(230.0, 290.0);
+    final hrs = _nextSpinIn.inHours.toString().padLeft(2, '0');
+    final mins = (_nextSpinIn.inMinutes % 60).toString().padLeft(2, '0');
+    final secs = (_nextSpinIn.inSeconds % 60).toString().padLeft(2, '0');
 
-    return Scaffold(
+    return Directionality(
+      textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
+      child: Scaffold(
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -286,9 +308,9 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with TickerProviderSt
                                 ],
                               ),
                               const SizedBox(height: 8),
-                              const Text('Spin the Wheel', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                              Text(isAr ? 'أدر العجلة واربح' : 'Spin the Wheel', style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
                               const SizedBox(height: 4),
-                              const Text('Spin and win credits!', style: TextStyle(fontSize: 14, color: Color(0xFF475569))),
+                              Text(isAr ? 'أدر العجلة واربح رصيد مجاني!' : 'Spin and win credits!', style: const TextStyle(fontSize: 14, color: Color(0xFF475569))),
                               const SizedBox(height: 16),
                               Stack(
                                 alignment: Alignment.center,
@@ -374,7 +396,31 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with TickerProviderSt
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 22),
+                              const SizedBox(height: 16),
+                              if (_dailyRemaining == 0)
+                                Container(
+                                  margin: const EdgeInsets.only(bottom: 14),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(Icons.access_time_rounded, color: Color(0xFFF97316), size: 18),
+                                      const SizedBox(width: 6),
+                                      Text(isAr ? 'الدورة القادمة خلال' : 'Next Spin In', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                                      const SizedBox(width: 10),
+                                      _TimeBox(val: hrs, label: isAr ? 'ساعة' : 'Hours'),
+                                      const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text(':', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFF97316)))),
+                                      _TimeBox(val: mins, label: isAr ? 'دقيقة' : 'Minutes'),
+                                      const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text(':', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFF97316)))),
+                                      _TimeBox(val: secs, label: isAr ? 'ثانية' : 'Seconds'),
+                                    ],
+                                  ),
+                                ),
                               Container(
                                 width: double.infinity,
                                 height: 54,
@@ -386,7 +432,7 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with TickerProviderSt
                                 child: ElevatedButton.icon(
                                   onPressed: _spinning ? null : _spinNow,
                                   icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-                                  label: Text(_spinning ? 'Spinning...' : 'Spin Now', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white)),
+                                  label: Text(_spinning ? (isAr ? 'جاري التدوير...' : 'Spinning...') : (isAr ? 'أدر الآن' : 'Spin Now'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white)),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.transparent,
                                     shadowColor: Colors.transparent,
@@ -517,6 +563,32 @@ class _SpinWheelScreenState extends State<SpinWheelScreen> with TickerProviderSt
                     ),
         ),
       ),
+    ),
+    );
+  }
+}
+
+class _TimeBox extends StatelessWidget {
+  final String val;
+  final String label;
+  const _TimeBox({required this.val, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF97316),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(val, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900)),
+        ),
+        const SizedBox(height: 2),
+        Text(label, style: const TextStyle(fontSize: 9, color: Color(0xFF64748B))),
+      ],
     );
   }
 }

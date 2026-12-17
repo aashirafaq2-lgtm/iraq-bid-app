@@ -255,7 +255,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         FutureBuilder<Map<String, dynamic>>(
                           future: apiService.getWallet(),
                           builder: (context, snapshot) {
-                            final balance = (snapshot.data?['balance'] ?? 0.0);
+                            final balance = (snapshot.data?['balance'] ??
+                                snapshot.data?['data']?['total_balance'] ??
+                                snapshot.data?['total_balance'] ??
+                                0.0);
                             final balanceVal = (balance is num) ? balance.toDouble() : double.tryParse(balance.toString()) ?? 0.0;
                             final iqd = (balanceVal * 1500).toStringAsFixed(0);
                             return GestureDetector(
