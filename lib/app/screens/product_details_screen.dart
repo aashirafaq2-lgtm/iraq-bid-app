@@ -408,7 +408,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
         : 'IQB-${_product!.id.toString().padLeft(6, '0')}';
     final shareMsg =
         "${_product!.title}\nPrice: \$$currentPrice\nBarcode: $barcodeStr\nIraq Bid Live Auction: https://iraqbid.net/product/${_product!.id}";
-    await Share.share(shareMsg, subject: _product!.title);
+    final box = context.findRenderObject() as RenderBox?;
+    await Share.share(
+      shareMsg,
+      subject: _product!.title,
+      sharePositionOrigin: box != null ? box.localToGlobal(Offset.zero) & box.size : null,
+    );
   }
 
   void _incrementBid() {
