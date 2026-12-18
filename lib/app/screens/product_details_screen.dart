@@ -38,6 +38,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
   late PageController _pageController;
   Timer? _autoSlideTimer;
   Timer? _countdownTimer;
+  Timer? _liveBidTimer;
   Duration _remainingTime = const Duration(hours: 23, minutes: 59, seconds: 45);
 
   // Stepper Bid State
@@ -113,6 +114,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
 
     _loadUserInfo();
     _loadProductData();
+    _liveBidTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (mounted && !_isSubmittingBid) {
+        _loadProductData();
+      }
+    });
   }
 
   @override
@@ -121,6 +127,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
     _winningAnimController.dispose();
     _autoSlideTimer?.cancel();
     _countdownTimer?.cancel();
+    _liveBidTimer?.cancel();
     socketService.leaveProductRoom(widget.productId);
     if (_userId != null) {
       socketService.leaveUserRoom(_userId);
@@ -253,6 +260,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
           });
         }
         _loadProductData();
+    _liveBidTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (mounted && !_isSubmittingBid) {
+        _loadProductData();
+      }
+    });
       }
     });
   }
@@ -515,6 +527,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
           ),
         );
         _loadProductData();
+    _liveBidTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (mounted && !_isSubmittingBid) {
+        _loadProductData();
+      }
+    });
       }
     } catch (e) {
       if (mounted) {
@@ -2558,6 +2575,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
                                 HapticFeedback.heavyImpact();
                                 _showBuyNowSuccessDialog(res['data']?['orderNumber'] ?? 'Confirmed', isArabic);
                                 _loadProductData();
+    _liveBidTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (mounted && !_isSubmittingBid) {
+        _loadProductData();
+      }
+    });
                               } catch (e) {
                                 setModalState(() => isSubmitting = false);
                                 if (mounted) {
