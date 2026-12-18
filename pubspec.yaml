@@ -2,7 +2,7 @@ name: Bidmaster
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 1.0.27+68
+version: 1.0.28+69
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
