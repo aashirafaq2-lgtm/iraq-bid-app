@@ -6,22 +6,26 @@ workflows:
     integrations:
       app_store_connect: codemagic
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.iraqbid.app
       flutter: stable
       xcode: latest
       cocoapods: default
     scripts:
+      - name: Initialize keychain & fetch signing files
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "com.iraqbid.app" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+      - name: Set up code signing settings on Xcode project
+        script: |
+          xcode-project use-profiles
       - name: Get Flutter packages
         script: |
           flutter pub get
       - name: Install CocoaPods
         script: |
           find . -name "Podfile" -execdir pod install \;
-      - name: Set up code signing settings on Xcode project
-        script: |
-          xcode-project use-profiles
       - name: Build iOS IPA
         script: |
           flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
