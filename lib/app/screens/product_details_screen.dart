@@ -2575,20 +2575,50 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
                                 HapticFeedback.heavyImpact();
                                 _showBuyNowSuccessDialog(res['data']?['orderNumber'] ?? 'Confirmed', isArabic);
                                 _loadProductData();
-    _liveBidTimer = Timer.periodic(const Duration(seconds: 2), (_) {
-      if (mounted && !_isSubmittingBid) {
-        _loadProductData();
-      }
-    });
                               } catch (e) {
                                 setModalState(() => isSubmitting = false);
                                 if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(e.toString().replaceAll('Exception: ', '')),
-                                      backgroundColor: const Color(0xFFEF4444),
-                                    ),
-                                  );
+                                  final errMsg = e.toString().replaceAll('Exception: ', '');
+                                  if (errMsg.toLowerCase().contains('insufficient balance') || errMsg.contains('رصيدك')) {
+                                    Navigator.pop(ctx);
+                                    showDialog(
+                                      context: context,
+                                      builder: (dCtx) => AlertDialog(
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                        title: Row(
+                                          children: [
+                                            const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFFEA580C)),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                isArabic ? 'رصيد غير كافٍ' : 'Insufficient Balance',
+                                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        content: Text(
+                                          isArabic
+                                              ? 'يرجى إضافة رصيد إلى محفظتك أولاً قبل استخدام خيار الشراء الفوري.'
+                                              : 'Please add money to your wallet first before using Buy Now.',
+                                          style: const TextStyle(fontSize: 14, height: 1.4),
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(dCtx),
+                                            child: Text(isArabic ? 'حسناً' : 'OK'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  } else {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(errMsg),
+                                        backgroundColor: const Color(0xFFEF4444),
+                                      ),
+                                    );
+                                  }
                                 }
                               }
                             },
