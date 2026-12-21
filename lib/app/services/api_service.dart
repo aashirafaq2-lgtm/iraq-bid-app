@@ -835,7 +835,7 @@ class ApiService {
   /// PATCH /api/auth/profile
   /// ✅ LIVE: Updates database
   /// When role is updated, backend returns new tokens that must be saved
-  Future<UserModel> updateProfile({String? name, String? phone, String? role}) async {
+  Future<UserModel> updateProfile({String? name, String? phone, String? role, String? city, String? address}) async {
     try {
       // Check if token exists before making request
       final accessToken = await StorageService.getAccessToken();
@@ -862,6 +862,8 @@ class ApiService {
           if (name != null) 'name': name,
           if (phone != null) 'phone': phone,
           if (role != null) 'role': role, // 🔧 FIX: Allow role updates
+          if (city != null && city.trim().isNotEmpty) 'city': city.trim(),
+          if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
         },
       );
       

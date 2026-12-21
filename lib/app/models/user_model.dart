@@ -34,7 +34,7 @@ class UserModel {
       role: json['role'] as String,
       status: json['status'] as String,
       city: json['city'] as String?,
-      area: json['area'] as String?,
+      area: (json['address'] ?? json['area']) as String?,
       referralCode: json['referral_code'] as String?,
       bidsCount: json['bids_count'] as int?,
       createdAt: json['created_at'] != null

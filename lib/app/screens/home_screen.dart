@@ -1,16 +1,18 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'spin_wheel_screen.dart';
+import '../widgets/spin_wheel_banner.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../services/api_service.dart';
+import '../services/storage_service.dart';
 import '../services/fcm_notification_service.dart';
 import '../models/product_model.dart';
 import '../services/language_service.dart';
-import '../widgets/bottom_nav_bar.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/luxury_banner_carousel.dart';
 import '../widgets/luxury_product_card.dart';
+import '../widgets/address_prompt.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -64,6 +66,7 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FcmNotificationService().requestPermissionAndSyncToken();
+      if (mounted) AddressPrompt.maybeShow(context);
     });
   }
 
@@ -196,62 +199,19 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                         // 5.5 Spin the Wheel Banner
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          child: GestureDetector(
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (_) => const SpinWheelScreen()),
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFF6D28D9), Color(0xFF9333EA), Color(0xFFF97316)],
-                                  begin: Alignment.centerLeft,
-                                  end: Alignment.centerRight,
-                                ),
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF6D28D9).withOpacity(0.25),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        const Text(
-                                          '🎁 Spin the Wheel',
-                                          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        const Text(
-                                          'Try your luck and win credits & rewards!',
-                                          style: TextStyle(color: Colors.white70, fontSize: 11.5),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFF97316),
-                                            borderRadius: BorderRadius.circular(20),
-                                          ),
-                                          child: const Text(
-                                            'Spin Now >',
-                                            style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const Icon(Icons.casino_rounded, size: 52, color: Color(0xFFFBBF24)),
-                                ],
-                              ),
-                            ),
+                          child: SpinWheelBanner(
+                            onTap: () async {
+                              final token = await StorageService.getToken();
+                              if (!context.mounted) return;
+                              if (token == null || token.isEmpty) {
+                                context.go('/auth');
+                                return;
+                              }
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (_) => const SpinWheelScreen()),
+                              );
+                            },
                           ),
                         ),
 
@@ -534,7 +494,7 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                       width: 26,
                       height: 26,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF97316).withOpacity(0.12),
+                        color: const Color(0xFFF97316).withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -593,7 +553,7 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                       width: 26,
                       height: 26,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE11D48).withOpacity(0.12),
+                        color: const Color(0xFFE11D48).withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
