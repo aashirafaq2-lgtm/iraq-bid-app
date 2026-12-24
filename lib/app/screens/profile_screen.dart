@@ -16,6 +16,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _userName;
   String? _userPhone;
   String? _referralCode;
+  int _biddingLevel = 1;
+  String _biddingLevelName = 'Basic';
+  int? _biddingLimit = 5;
+  int _activeBiddingCount = 0;
   bool _isLoading = true;
 
   @override
@@ -36,6 +40,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _userName = user.name;
           _userPhone = user.phone;
           _referralCode = user.referralCode;
+          _biddingLevel = user.biddingLevel;
+          _biddingLevelName = user.biddingLevelName;
+          _biddingLimit = user.biddingLimit;
+          _activeBiddingCount = user.activeBiddingProductsCount;
           _isLoading = false;
         });
       }
@@ -250,6 +258,131 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ],
 
                         const SizedBox(height: 16),
+
+                        // Customer Bidding Level & Capacity Card
+                        Builder(
+                          builder: (context) {
+                            final isVip = _biddingLevel >= 3 || _biddingLimit == null;
+                            final isAdv = _biddingLevel == 2;
+                            final accent = isVip
+                                ? const Color(0xFFD97706)
+                                : isAdv
+                                    ? const Color(0xFF2563EB)
+                                    : const Color(0xFF0284C7);
+                            final bg = isVip
+                                ? const Color(0xFFFFFBEB)
+                                : isAdv
+                                    ? const Color(0xFFEFF6FF)
+                                    : const Color(0xFFF8FAFC);
+                            final border = isVip
+                                ? const Color(0xFFFDE68A)
+                                : isAdv
+                                    ? const Color(0xFFBFDBFE)
+                                    : const Color(0xFFE2E8F0);
+                            final levelTitle = isArabic
+                                ? (isVip
+                                    ? 'المستوى 3 – VIP'
+                                    : isAdv
+                                        ? 'المستوى 2 – متقدم'
+                                        : 'المستوى 1 – أساسي')
+                                : 'Level $_biddingLevel – $_biddingLevelName';
+                            final capacityText = isVip
+                                ? (isArabic
+                                    ? 'منتجات مزاد نشطة غير محدودة'
+                                    : 'Unlimited Active Auctions')
+                                : (isArabic
+                                    ? '$_activeBiddingCount / $_biddingLimit منتجات مزاد نشطة'
+                                    : '$_activeBiddingCount / $_biddingLimit Active Auctions');
+                            final ratio = isVip || (_biddingLimit ?? 0) <= 0
+                                ? 1.0
+                                : (_activeBiddingCount / _biddingLimit!).clamp(0.0, 1.0);
+                            return Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                              decoration: BoxDecoration(
+                                color: bg,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: border),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: accent.withValues(alpha: 0.14),
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Icon(
+                                          isVip ? Icons.workspace_premium_rounded : Icons.gavel_rounded,
+                                          color: accent,
+                                          size: 20,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              isArabic ? 'مستوى المزايدة' : 'Bidding Level',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: Color(0xFF64748B),
+                                              ),
+                                            ),
+                                            Text(
+                                              levelTitle,
+                                              style: TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w800,
+                                                color: accent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                        decoration: BoxDecoration(
+                                          color: accent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(99),
+                                        ),
+                                        child: Text(
+                                          capacityText,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: accent,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (!isVip) ...[
+                                    const SizedBox(height: 10),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(99),
+                                      child: LinearProgressIndicator(
+                                        value: ratio,
+                                        minHeight: 6,
+                                        backgroundColor: const Color(0xFFE2E8F0),
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          ratio >= 1.0 ? const Color(0xFFDC2626) : accent,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+
+                        const SizedBox(height: 12),
 
                         // Wallet Balance Card
                         FutureBuilder<Map<String, dynamic>>(

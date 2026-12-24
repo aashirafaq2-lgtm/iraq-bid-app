@@ -10,6 +10,10 @@ class UserModel {
   final String? referralCode;
   final int? bidsCount;
   final DateTime? createdAt;
+  final int biddingLevel;
+  final String biddingLevelName;
+  final int? biddingLimit;
+  final int activeBiddingProductsCount;
 
   UserModel({
     required this.id,
@@ -23,9 +27,16 @@ class UserModel {
     this.referralCode,
     this.bidsCount,
     this.createdAt,
+    this.biddingLevel = 1,
+    this.biddingLevelName = 'Basic',
+    this.biddingLimit = 5,
+    this.activeBiddingProductsCount = 0,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final lvl = (json['bidding_level'] is num) ? (json['bidding_level'] as num).toInt() : 1;
+    final defaultLimit = lvl >= 3 ? null : (lvl == 2 ? 10 : 5);
+    final defaultName = lvl >= 3 ? 'VIP' : (lvl == 2 ? 'Advanced' : 'Basic');
     return UserModel(
       id: json['id'] as int,
       name: json['name'] as String,
@@ -40,6 +51,14 @@ class UserModel {
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
           : null,
+      biddingLevel: lvl,
+      biddingLevelName: (json['bidding_level_name'] as String?) ?? defaultName,
+      biddingLimit: json.containsKey('bidding_limit')
+          ? (json['bidding_limit'] is num ? (json['bidding_limit'] as num).toInt() : null)
+          : defaultLimit,
+      activeBiddingProductsCount: (json['active_bidding_products_count'] is num)
+          ? (json['active_bidding_products_count'] as num).toInt()
+          : 0,
     );
   }
 

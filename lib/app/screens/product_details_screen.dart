@@ -540,15 +540,58 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmittingBid = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              isAr ? 'فشل تقديم المزايدة: $e' : 'Failed to place bid: $e',
+        final errText = e.toString().replaceFirst('Exception: ', '');
+        final isLimitErr = errText.toLowerCase().contains('bidding limit') ||
+            errText.contains('BIDDING_LIMIT_REACHED') ||
+            errText.contains('الحد الأقصى للمستوى');
+        if (isLimitErr) {
+          showDialog<void>(
+            context: context,
+            builder: (ctx) => Directionality(
+              textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
+              child: AlertDialog(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                title: Row(
+                  children: [
+                    const Icon(Icons.lock_outline_rounded, color: Color(0xFFEA580C)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        isAr ? 'وصلت للحد الأقصى للمزايدة' : 'Bidding Limit Reached',
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
+                content: Text(
+                  isAr
+                      ? 'لقد وصلت إلى الحد الأقصى لعدد منتجات المزاد النشطة لمستواك الحالي. يرجى انتظار انتهاء أحد المزادات أو التواصل مع الإدارة لترقية مستواك.'
+                      : errText,
+                  style: const TextStyle(fontSize: 14, height: 1.45, color: Color(0xFF334155)),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: Text(
+                      isAr ? 'حسناً' : 'OK',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            backgroundColor: const Color(0xFFEF4444),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                isAr ? 'فشل تقديم المزايدة: $errText' : 'Failed to place bid: $errText',
+              ),
+              backgroundColor: const Color(0xFFEF4444),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
     }
   }
