@@ -159,7 +159,7 @@ class _WalletScreenState extends State<WalletScreen> {
                 onPressed: () async {
                   HapticFeedback.lightImpact();
                   Navigator.of(ctx).pop();
-                  String number = '+9647700000000';
+                  String number = '+9647708152898';
                   try {
                     final res = await apiService.getPublicSettings();
                     if (res['data']?['accounts_whatsapp_number'] != null) {

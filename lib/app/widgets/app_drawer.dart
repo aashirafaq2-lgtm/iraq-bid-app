@@ -507,7 +507,7 @@ class _AppDrawerState extends State<AppDrawer> {
               children: [
                 Icon(Icons.phone_rounded, size: 18, color: Color(0xFF0284C7)),
                 SizedBox(width: 8),
-                Text('+964 770 123 4567', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                Text('+964 770 815 2898', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
               ],
             ),
             const SizedBox(height: 8),
