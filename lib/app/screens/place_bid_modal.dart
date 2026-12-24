@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import '../widgets/bid_confirm_sheet.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
 import '../services/language_service.dart';
@@ -131,6 +132,9 @@ class _PlaceBidModalState extends State<PlaceBidModal>
       }
       return;
     }
+
+    final confirmed = await BidConfirmSheet.show(context, bidAmount: amount);
+    if (!confirmed || !mounted) return;
 
     HapticFeedback.heavyImpact();
     setState(() => _isSubmitting = true);

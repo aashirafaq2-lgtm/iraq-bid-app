@@ -6,6 +6,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/product_model.dart';
 import '../models/bid_model.dart';
+import '../widgets/bid_confirm_sheet.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
 import '../services/socket_service.dart';
@@ -479,6 +480,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
       );
       return;
     }
+
+    final confirmed = await BidConfirmSheet.show(context, bidAmount: _bidAmount);
+    if (!confirmed || !mounted) return;
 
     setState(() => _isSubmittingBid = true);
     HapticFeedback.mediumImpact();
