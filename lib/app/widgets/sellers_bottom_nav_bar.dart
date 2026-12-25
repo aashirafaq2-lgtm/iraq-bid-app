@@ -90,11 +90,13 @@ class SellersBottomNavBar extends StatelessWidget {
                       icon: Icons.person_outline_rounded,
                       activeIcon: Icons.person_rounded,
                       label: LanguageService.tr('Profile', 'حسابي', 'پڕۆفایل', 'Profil'),
-                      isActive: false,
+                      isActive: currentRoute == '/seller-profile',
                       activeColor: const Color(0xFF0F172A),
                       activeBg: const Color(0xFFF1F5F9),
                       onTap: () {
-                        context.go('/profile');
+                        if (currentRoute != '/seller-profile') {
+                          context.go('/seller-profile');
+                        }
                       },
                     ),
                   ],

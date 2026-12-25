@@ -29,6 +29,7 @@ import '../screens/live_sales_screen.dart';
 import '../screens/sellers_screen.dart';
 import '../screens/seller_product_detail_screen.dart';
 import '../screens/seller_store_screen.dart';
+import '../screens/seller_profile_screen.dart';
 import '../screens/sales_management_screen.dart';
 import '../screens/vip_containers_screen.dart';
 import '../screens/vip_live_arena_screen.dart';
@@ -405,6 +406,14 @@ class AppRouter {
         pageBuilder: (context, state) => _buildFadeSlidePage(
           key: state.pageKey,
           child: const SalesManagementScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/seller-profile',
+        name: 'seller-profile',
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          key: state.pageKey,
+          child: const SellerProfileScreen(),
         ),
       ),
       GoRoute(

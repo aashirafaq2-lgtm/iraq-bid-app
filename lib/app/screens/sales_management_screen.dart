@@ -7,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
-import '../widgets/sellers_bottom_nav_bar.dart';
+import '../widgets/bottom_nav_bar.dart';
 import '../widgets/language_dropdown_button.dart';
 import '../widgets/translated_text.dart';
 
@@ -92,7 +92,7 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: const Color(0xFFF8FAFC),
-            bottomNavigationBar: const SellersBottomNavBar(currentRoute: '/sales-management'),
+            bottomNavigationBar: const BottomNavBar(currentRoute: '/profile'),
             body: SafeArea(
               child: Column(
                 children: [
