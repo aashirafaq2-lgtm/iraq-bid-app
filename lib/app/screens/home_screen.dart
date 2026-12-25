@@ -11,6 +11,7 @@ import '../models/product_model.dart';
 import '../services/language_service.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/luxury_banner_carousel.dart';
+import '../widgets/home_hero_cards.dart';
 import '../widgets/luxury_product_card.dart';
 import '../widgets/address_prompt.dart';
 
@@ -178,8 +179,29 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                       children: [
                         const SizedBox(height: 10),
 
-                        // 3. Dual Hero Action Cards ("Company Product" & "Live Sales")
-                        _buildDualActionCards(isArabic),
+                        // 3. Dual Hero Action Cards ("Our Products" & "Sellers") — VIP Bidders removed
+                        HomeHeroCards(
+                          onOurProductsTap: () {
+                            _searchController.clear();
+                            _onCategorySelected('All');
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  LanguageService.tr(
+                                    'Filtering Our Products',
+                                    'عرض منتجاتنا المعتمدة',
+                                    'پیشاندانی کاڵاکانمان',
+                                    'Ürünlerimiz filtreleniyor',
+                                  ),
+                                ),
+                                duration: const Duration(seconds: 1),
+                                backgroundColor: const Color(0xFFEA580C),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
+                          onSellersTap: () => context.push('/sellers'),
+                        ),
 
                         const SizedBox(height: 14),
 
@@ -445,334 +467,6 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                     ),
                   ),
                 ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- 3 HERO ACTION CARDS ("Our Product", "Sellers", & "VIP Bidders") ---
-  Widget _buildDualActionCards(bool isArabic) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          // 1. Our Product Card (Warm Cream Gradient)
-          Expanded(
-            child: GestureDetector(
-              onTap: () {
-                _searchController.clear();
-                _onCategorySelected('All');
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      isArabic ? 'عرض منتجاتنا المعتمدة' : 'Filtering Our Products',
-                    ),
-                    duration: const Duration(seconds: 1),
-                    backgroundColor: const Color(0xFF1E3A8A),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              },
-              child: Container(
-                height: 52,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFFF7ED), Color(0xFFFFEDD5)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFFED7AA), width: 1.2),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF97316).withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.verified_rounded,
-                        color: Color(0xFFEA580C),
-                        size: 15,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        LanguageService.tr('Our Product', 'منتجاتنا', 'بەرهەمەکانمان', 'Ürünlerimiz'),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF1E293B),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Icon(
-                      isArabic ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-                      size: 16,
-                      color: const Color(0xFF1E293B),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          const SizedBox(width: 6),
-
-          // 2. Sellers Card (Soft Rose/Ruby Gradient)
-          Expanded(
-            child: GestureDetector(
-              onTap: () {
-                context.push('/sellers');
-              },
-              child: Container(
-                height: 52,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFFF1F2), Color(0xFFFFE4E6)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFFECDD3), width: 1.2),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE11D48).withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.storefront_rounded,
-                        color: Color(0xFFE11D48),
-                        size: 15,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        isArabic ? 'البائعين' : 'Sellers',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFE11D48),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Icon(
-                      isArabic ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-                      size: 16,
-                      color: const Color(0xFFE11D48),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          const SizedBox(width: 6),
-
-          // 3. VIP Bidders Card (With "Coming Soon" badge)
-          Expanded(
-            child: GestureDetector(
-              onTap: () {
-                _showVipComingSoonDialog(isArabic);
-              },
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    height: 52,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF4C1D95), Color(0xFF2E1065)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFFFD700).withValues(alpha: 0.5), width: 1.2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF7C3AED).withValues(alpha: 0.2),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFFD700), size: 18),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isArabic ? 'مزايدي VIP' : 'VIP Bidders',
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                isArabic ? 'قريباً' : 'Coming Soon',
-                                style: const TextStyle(
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFFFFD700),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          isArabic ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-                          size: 16,
-                          color: const Color(0xFFFFD700),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Floating "Coming Soon" Pill
-                  Positioned(
-                    top: -6,
-                    right: isArabic ? null : 6,
-                    left: isArabic ? 6 : null,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFFD700), Color(0xFFF59E0B)],
-                        ),
-                        borderRadius: BorderRadius.circular(6),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 4,
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        isArabic ? 'قريباً' : 'COMING SOON',
-                        style: const TextStyle(
-                          color: Color(0xFF1E0A3C),
-                          fontSize: 7.5,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-
-
-  void _showVipComingSoonDialog(bool isArabic) {
-    HapticFeedback.lightImpact();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E0A3C),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: const BorderSide(color: Color(0xFFFFD700), width: 1.5),
-        ),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: Color(0xFF2E1065),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFFD700), size: 24),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                isArabic ? 'مزايدات VIP الحصرية' : 'VIP Bidders Arena',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFFD700), Color(0xFFF59E0B)],
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                isArabic ? 'قريباً في التحديث القادم' : 'COMING SOON IN NEXT UPDATE',
-                style: const TextStyle(
-                  color: Color(0xFF1E0A3C),
-                  fontWeight: FontWeight.w900,
-                  fontSize: 12,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              isArabic
-                  ? 'يتم حالياً تطوير وتجهيز مزادات VIP الحصرية والحاويات الفاخرة بأحدث التقنيات التفاعلية ثلاثية الأبعاد. ستتوفر في التحديث القادم مباشرة!'
-                  : 'Exclusive VIP Bidders Arena & Luxury Container Auctions are currently undergoing final upgrades and will be launched in the upcoming update. Stay tuned!',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFFCBD5E1),
-                fontSize: 12.5,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => Navigator.pop(ctx),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFFD700),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                padding: const EdgeInsets.symmetric(vertical: 11),
-              ),
-              child: Text(
-                isArabic ? 'حسناً' : 'Got it',
-                style: const TextStyle(color: Color(0xFF1E0A3C), fontWeight: FontWeight.w900, fontSize: 14),
               ),
             ),
           ),

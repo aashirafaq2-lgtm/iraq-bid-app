@@ -177,8 +177,8 @@ class _LuxuryBannerCarouselState extends State<LuxuryBannerCarousel>
       }
       if (apiItems.isNotEmpty && mounted) {
         setState(() {
-          // Always keep all 5 rich luxury promo banners plus any admin-uploaded banners
-          _displayBanners = [..._luxuryBanners, ...apiItems];
+          // Always keep admin-uploaded banners FIRST (e.g. 15% off wallet banner) + 5 luxury promo banners
+          _displayBanners = [...apiItems, ..._luxuryBanners];
         });
         _startTimer();
       }
@@ -230,7 +230,7 @@ class _LuxuryBannerCarouselState extends State<LuxuryBannerCarousel>
                     width: active ? 22 : 7,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: active ? const Color(0xFFF97316) : const Color(0xFFCBD5E1),
+                      color: active ? const Color(0xFF0284C7) : const Color(0xFFCBD5E1),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   );

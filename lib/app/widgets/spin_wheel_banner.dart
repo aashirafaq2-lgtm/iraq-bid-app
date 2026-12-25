@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../services/language_service.dart';
 
 class SpinWheelBanner extends StatefulWidget {
   final VoidCallback onTap;
@@ -208,12 +209,12 @@ class _SpinWheelBannerState extends State<SpinWheelBanner> with TickerProviderSt
                           ),
                         ),
                         const SizedBox(width: 7),
-                        const Flexible(
+                        Flexible(
                           child: Text(
-                            'Spin the Wheel',
+                            LanguageService.tr('Spin the Wheel', 'أدر العجلة', 'خولانەوەی چەرخ', 'Çarkı Çevir'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 18,
                               fontWeight: FontWeight.w900,
@@ -225,11 +226,16 @@ class _SpinWheelBannerState extends State<SpinWheelBanner> with TickerProviderSt
                       ],
                     ),
                     const SizedBox(height: 3),
-                    const Text(
-                      'Try your luck and win\ncredits & rewards!',
+                    Text(
+                      LanguageService.tr(
+                        'Try your luck and win\ncredits & rewards!',
+                        'جرب حظك واربح\nرصيداً ومكافآت!',
+                        'بەختی خۆت تاقی بکەرەوە و\nخەڵات ببەرەوە!',
+                        'Şansını dene ve\nödüller kazan!',
+                      ),
                       textAlign: TextAlign.center,
                       maxLines: 2,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Color(0xFFF3E8FF),
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
@@ -261,19 +267,19 @@ class _SpinWheelBannerState extends State<SpinWheelBanner> with TickerProviderSt
                           child: child,
                         );
                       },
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Spin Now',
-                            style: TextStyle(
+                            LanguageService.tr('Spin Now', 'أدر الآن', 'ئێستا بیخولێنە', 'Şimdi Çevir'),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          SizedBox(width: 3),
-                          Icon(Icons.chevron_right_rounded, color: Colors.white, size: 16),
+                          const SizedBox(width: 3),
+                          const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 16),
                         ],
                       ),
                     ),
