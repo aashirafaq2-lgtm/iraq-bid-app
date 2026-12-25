@@ -107,6 +107,28 @@ class SellerMarketplaceService {
     return Map<String, dynamic>.from(res.data as Map);
   }
 
+  Future<Map<String, dynamic>> getSellerAutoBid(int listingId) async {
+    final res = await _dio.get('/listings/$listingId/auto-bid');
+    final data = res.data?['data'];
+    if (data is Map) return Map<String, dynamic>.from(data);
+    return {'is_active': false, 'max_amount': null};
+  }
+
+  Future<Map<String, dynamic>> setSellerAutoBid(
+    int listingId, {
+    required bool isActive,
+    double? maxAmount,
+  }) async {
+    final res = await _dio.post(
+      '/listings/$listingId/auto-bid',
+      data: {
+        'is_active': isActive,
+        if (maxAmount != null) 'max_amount': maxAmount,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
   Future<Map<String, dynamic>> buyNow(int listingId) async {
     final res = await _dio.post('/listings/$listingId/buy-now');
     return Map<String, dynamic>.from(res.data as Map);

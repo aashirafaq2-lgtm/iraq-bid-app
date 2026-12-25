@@ -1496,6 +1496,34 @@ class ApiService {
 
   // ==================== BIDS ====================
 
+  /// GET /api/bids/auto-bid/:productId (Our Products Auto Bid — completely separate from Sellers)
+  Future<Map<String, dynamic>> getProductAutoBid(int productId) async {
+    try {
+      final response = await _dio.get('bids/auto-bid/$productId');
+      final data = response.data?['data'];
+      if (data is Map) return Map<String, dynamic>.from(data);
+      return {'is_active': false, 'max_amount': null};
+    } catch (_) {
+      return {'is_active': false, 'max_amount': null};
+    }
+  }
+
+  /// POST /api/bids/auto-bid/:productId (Our Products Auto Bid — completely separate from Sellers)
+  Future<Map<String, dynamic>> setProductAutoBid(
+    int productId, {
+    required bool isActive,
+    double? maxAmount,
+  }) async {
+    final response = await _dio.post(
+      'bids/auto-bid/$productId',
+      data: {
+        'is_active': isActive,
+        if (maxAmount != null) 'max_amount': maxAmount,
+      },
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
   /// POST /api/bids/place
   /// ✅ LIVE: Inserts into database
   Future<BidModel> placeBid({

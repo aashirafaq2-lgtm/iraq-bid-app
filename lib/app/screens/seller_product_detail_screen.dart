@@ -27,6 +27,10 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
   int _infoTab = 0; // 0 = Description, 1 = Conditions
   double _bidAmount = 1;
   bool _wishlisted = false;
+  bool _autoBidEnabled = false;
+  bool _savingAutoBid = false;
+  double? _autoBidMax;
+  final TextEditingController _autoBidCtrl = TextEditingController();
   Timer? _timer;
 
   @override
@@ -41,6 +45,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _autoBidCtrl.dispose();
     super.dispose();
   }
 
@@ -56,6 +61,22 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
           _bidAmount = cur > 0 ? (cur + inc) : start;
           _loading = false;
         });
+      }
+      if (await StorageService.isLoggedIn()) {
+        try {
+          final ab = await sellerMarketplaceService.getSellerAutoBid(widget.listingId);
+          if (mounted) {
+            final act = ab['is_active'] == true;
+            final mx = double.tryParse('${ab['max_amount'] ?? ''}');
+            setState(() {
+              _autoBidEnabled = act;
+              _autoBidMax = mx;
+              if (mx != null && mx > 0 && _autoBidCtrl.text.isEmpty) {
+                _autoBidCtrl.text = mx % 1 == 0 ? '${mx.toInt()}' : mx.toStringAsFixed(2);
+              }
+            });
+          }
+        } catch (_) {}
       }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
@@ -96,7 +117,99 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
     }
   }
 
+  Future<void> _handleAutoBidToggle(bool enable) async {
+    try {
+      await _ensureAuth();
+    } catch (_) {
+      return;
+    }
+    if (!enable) {
+      setState(() => _savingAutoBid = true);
+      try {
+        await sellerMarketplaceService.setSellerAutoBid(widget.listingId, isActive: false);
+        if (mounted) {
+          setState(() {
+            _autoBidEnabled = false;
+            _autoBidMax = null;
+          });
+        }
+      } catch (_) {}
+      if (mounted) setState(() => _savingAutoBid = false);
+      return;
+    }
+    setState(() => _autoBidEnabled = true);
+  }
+
+  Future<void> _saveSellerAutoBid() async {
+    try {
+      await _ensureAuth();
+    } catch (_) {
+      return;
+    }
+    final maxAmt = double.tryParse(_autoBidCtrl.text.trim()) ?? 0;
+    if (maxAmt <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFFDC2626),
+          content: Text(
+            LanguageService.tr(
+              'Please enter your maximum bid amount',
+              'يرجى إدخال الحد الأقصى لمزايدتك',
+              'تکایە زۆرترین بڕی مەزادەکەت بنووسە',
+              'Lütfen maksimum teklif tutarınızı girin',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() => _savingAutoBid = true);
+    HapticFeedback.mediumImpact();
+    try {
+      await sellerMarketplaceService.setSellerAutoBid(
+        widget.listingId,
+        isActive: true,
+        maxAmount: maxAmt,
+      );
+      if (mounted) {
+        setState(() => _autoBidMax = maxAmt);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF7C3AED),
+            content: Text(
+              LanguageService.tr(
+                'Auto Bid enabled up to ${_fmtMoney(maxAmt)}',
+                'تم تفعيل المزايدة التلقائية حتى ${_fmtMoney(maxAmt)}',
+                'مەزادی خۆکار چالاککرا تا ${_fmtMoney(maxAmt)}',
+                'Otomatik Teklif ${_fmtMoney(maxAmt)} tutarına kadar aktif edildi',
+              ),
+            ),
+          ),
+        );
+      }
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFFDC2626),
+            content: Text(SellerMarketplaceService.extractError(e)),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingAutoBid = false);
+    }
+  }
+
   Future<void> _handleBid() async {
+    if (_autoBidEnabled && _autoBidCtrl.text.trim().isNotEmpty) {
+      final parsed = double.tryParse(_autoBidCtrl.text.trim()) ?? 0;
+      if (parsed > 0 && parsed != _autoBidMax) {
+        await _saveSellerAutoBid();
+        return;
+      }
+    }
     try {
       await _ensureAuth();
     } catch (_) {
@@ -697,6 +810,147 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                             HapticFeedback.selectionClick();
                             setState(() => _bidAmount += inc);
                           }),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Dedicated Sellers Auto Bid Card (matches mockup)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F3FF),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFDDD6FE), width: 1.2),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.smart_toy_outlined, size: 28, color: Color(0xFF6D28D9)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Text(
+                                          LanguageService.tr('Auto Bid', 'مزايدة تلقائية', 'مەزادی خۆکار', 'Otomatik Teklif'),
+                                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF1E1B4B)),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(Icons.info_outline_rounded, size: 15, color: Color(0xFF6D28D9)),
+                                      ],
+                                    ),
+                                    Text(
+                                      LanguageService.tr(
+                                        'Automatically place higher bids for you until your maximum amount.',
+                                        'يقدم النظام مزايدات أعلى تلقائياً حتى حدك الأقصى.',
+                                        'بە شێوەیەکی خۆکار مەزاد دەکات تا زۆرترین بڕەکەت.',
+                                        'Maksimum tutarınıza kadar otomatik daha yüksek teklif verir.',
+                                      ),
+                                      style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), height: 1.25),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch(
+                                value: _autoBidEnabled,
+                                activeColor: Colors.white,
+                                activeTrackColor: const Color(0xFF7C3AED),
+                                onChanged: _savingAutoBid ? null : _handleAutoBidToggle,
+                              ),
+                            ],
+                          ),
+                          AnimatedCrossFade(
+                            duration: const Duration(milliseconds: 220),
+                            crossFadeState: _autoBidEnabled ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                            firstChild: const SizedBox.shrink(),
+                            secondChild: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 5,
+                                      child: Text(
+                                        LanguageService.tr('Your Maximum Bid', 'حدك الأقصى', 'زۆرترین مەزاد', 'Maksimum Teklif'),
+                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 5,
+                                      child: SizedBox(
+                                        height: 36,
+                                        child: TextField(
+                                          controller: _autoBidCtrl,
+                                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                                          decoration: InputDecoration(
+                                            hintText: LanguageService.tr('Enter amount', 'أدخل المبلغ', 'بڕ بنووسە', 'Tutar girin'),
+                                            hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                                            prefixText: '\$ ',
+                                            filled: true,
+                                            fillColor: Colors.white,
+                                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF7C3AED), width: 1.5)),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.check_circle_outline_rounded, size: 16, color: Color(0xFF6D28D9)),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        _autoBidMax != null && _autoBidMax! > 0
+                                            ? LanguageService.tr(
+                                                'Active up to ${_fmtMoney(_autoBidMax!)}. System bids automatically.',
+                                                'مفعلة حتى ${_fmtMoney(_autoBidMax!)}. المزايدة تتم تلقائياً.',
+                                                'چالاکە تا ${_fmtMoney(_autoBidMax!)}. خۆکارانە مەزاد دەکات.',
+                                                '${_fmtMoney(_autoBidMax!)} tutarına kadar aktif.',
+                                              )
+                                            : LanguageService.tr(
+                                                'The system will automatically bid for you up to the maximum amount you enter.',
+                                                'سيزايد النظام تلقائياً حتى الحد الأقصى الذي تدخله.',
+                                                'سیستەم بە شێوەی خۆکار مەزاد دەکات تا ئەو بڕەی دیاریدەکەیت.',
+                                                'Sistem girdiğiniz maksimum tutara kadar otomatik teklif verir.',
+                                              ),
+                                        style: const TextStyle(fontSize: 10.5, color: Color(0xFF4C1D95), fontWeight: FontWeight.w600),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 36,
+                                  child: ElevatedButton(
+                                    onPressed: _savingAutoBid ? null : _saveSellerAutoBid,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF7C3AED),
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    ),
+                                    child: _savingAutoBid
+                                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                        : Text(
+                                            LanguageService.tr('Save Auto Bid', 'حفظ المزايدة التلقائية', 'پاشەکەوتکردن', 'Otomatik Teklifi Kaydet'),
+                                            style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800),
+                                          ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
