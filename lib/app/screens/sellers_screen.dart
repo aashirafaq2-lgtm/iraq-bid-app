@@ -5,8 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
-import '../widgets/sellers_bottom_nav_bar.dart';
+import '../widgets/bottom_nav_bar.dart';
 import '../widgets/language_dropdown_button.dart';
+import '../widgets/luxury_banner_carousel.dart';
 import '../widgets/translated_text.dart';
 
 class SellersScreen extends StatefulWidget {
@@ -24,6 +25,7 @@ class _SellersScreenState extends State<SellersScreen>
 
   String _method = 'auction'; // 'auction' | 'direct_buy'
   String _category = 'All';
+  int _gridColumns = 2; // 1 = 1x1, 2 = 2x2, 3 = 3x3
   bool _loading = true;
   List<Map<String, dynamic>> _items = [];
   late final AnimationController _bannerAnim;
@@ -104,7 +106,7 @@ class _SellersScreenState extends State<SellersScreen>
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: const Color(0xFFF8FAFC),
-            bottomNavigationBar: const SellersBottomNavBar(currentRoute: '/sellers'),
+            bottomNavigationBar: const BottomNavBar(currentRoute: '/home'),
             body: SafeArea(
               child: RefreshIndicator(
                 color: const Color(0xFFFF6B00),
@@ -145,10 +147,18 @@ class _SellersScreenState extends State<SellersScreen>
                       ),
                     ),
 
+                    // 5 Animated Luxury Promo Banners Carousel
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(12, 2, 12, 12),
+                        child: RepaintBoundary(child: LuxuryBannerCarousel()),
+                      ),
+                    ),
+
                     // Purple Gradient Sellers Hero Banner (matches mockup 1)
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                         child: _buildHeroBanner(),
                       ),
                     ),
@@ -300,7 +310,46 @@ class _SellersScreenState extends State<SellersScreen>
                       ),
                     ),
 
-                    const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                    const SliverToBoxAdapter(child: SizedBox(height: 12)),
+
+                    // Header Row: Section Title + 1x1 / 2x2 / 3x3 Grid Switcher
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _method == 'auction'
+                                    ? LanguageService.tr('Live Auctions', 'المزادات المباشرة', 'مەزادە ڕاستەوخۆکان', 'Canlı Müzayedeler')
+                                    : LanguageService.tr('Direct Buy Products', 'منتجات الشراء المباشر', 'کاڵای کڕینی ڕاستەوخۆ', 'Doğrudan Alım Ürünleri'),
+                                style: const TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _gridSwitchBtn(1, Icons.view_agenda_outlined, '1x1'),
+                                  _gridSwitchBtn(2, Icons.grid_view_rounded, '2x2'),
+                                  _gridSwitchBtn(3, Icons.apps_rounded, '3x3'),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
 
                     // Content Grid
                     if (_loading)
@@ -317,13 +366,14 @@ class _SellersScreenState extends State<SellersScreen>
                       )
                     else
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 28),
                         sliver: SliverGrid(
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 0.72,
+                          key: ValueKey('sellers_grid_$_gridColumns'),
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: _gridColumns,
+                            mainAxisSpacing: _gridColumns == 3 ? 8 : 12,
+                            crossAxisSpacing: _gridColumns == 1 ? 0 : (_gridColumns == 3 ? 8 : 12),
+                            childAspectRatio: _gridColumns == 1 ? 2.3 : (_gridColumns == 2 ? 0.72 : 0.56),
                           ),
                           delegate: SliverChildBuilderDelegate(
                             (context, index) => _buildProductCard(_items[index], index),
@@ -338,6 +388,46 @@ class _SellersScreenState extends State<SellersScreen>
           ),
         );
       },
+    );
+  }
+
+  Widget _gridSwitchBtn(int cols, IconData icon, String tip) {
+    final active = _gridColumns == cols;
+    return Tooltip(
+      message: tip,
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() => _gridColumns = cols);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: active ? const Color(0xFF0284C7) : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: active ? Colors.white : const Color(0xFF64748B),
+              ),
+              const SizedBox(width: 3),
+              Text(
+                tip,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  color: active ? Colors.white : const Color(0xFF64748B),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -716,156 +806,316 @@ class _SellersScreenState extends State<SellersScreen>
       ),
       child: GestureDetector(
         onTap: () => context.push('/seller-product/$id').then((_) => _load()),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
+        child: _gridColumns == 1
+            ? _buildWideProductCard(item, img, isAuction, curBid, price, bidsCount)
+            : _buildGridProductCard(item, img, isAuction, curBid, price, bidsCount, compact: _gridColumns == 3),
+      ),
+    );
+  }
+
+  Widget _buildWideProductCard(
+    Map<String, dynamic> item,
+    String img,
+    bool isAuction,
+    double curBid,
+    double price,
+    int bidsCount,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Image + Heart
-              Expanded(
-                child: Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
-                      child: Container(
-                        width: double.infinity,
-                        height: double.infinity,
-                        color: const Color(0xFFF8FAFC),
-                        child: img.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: img,
-                                fit: BoxFit.cover,
-                                placeholder: (_, __) => const Center(
-                                  child: Icon(Icons.image_outlined, color: Color(0xFFCBD5E1), size: 32),
-                                ),
-                                errorWidget: (_, __, ___) => const Center(
-                                  child: Icon(Icons.inventory_2_outlined, color: Color(0xFF94A3B8), size: 32),
-                                ),
-                              )
-                            : const Center(
-                                child: Icon(Icons.inventory_2_outlined, color: Color(0xFF94A3B8), size: 36),
-                              ),
+        ],
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              width: 126,
+              height: double.infinity,
+              color: const Color(0xFFF8FAFC),
+              child: img.isNotEmpty
+                  ? CachedNetworkImage(imageUrl: img, fit: BoxFit.cover)
+                  : const Center(child: Icon(Icons.inventory_2_outlined, color: Color(0xFF94A3B8), size: 32)),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TranslatedText(
+                  (item['title'] ?? '').toString(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: isAuction ? const Color(0xFFFFF1E6) : const Color(0xFFF3E8FF),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isAuction ? Icons.gavel_rounded : Icons.shopping_cart_outlined,
+                        size: 12,
+                        color: isAuction ? const Color(0xFFEA580C) : const Color(0xFF7C3AED),
                       ),
+                      const SizedBox(width: 4),
+                      Text(
+                        isAuction
+                            ? LanguageService.tr('Auction', 'مزاد', 'مەزاد', 'Açık Artırma')
+                            : LanguageService.tr('Direct Buy', 'شراء مباشر', 'کڕینی ڕاستەوخۆ', 'Doğrudan Al'),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: isAuction ? const Color(0xFFEA580C) : const Color(0xFF7C3AED),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(
+                      isAuction
+                          ? (curBid > 0
+                              ? LanguageService.tr('Current Bid:', 'المزايدة الحالية:', 'نرخی ئێستا:', 'Güncel:')
+                              : LanguageService.tr('Starting Bid:', 'بداية المزاد:', 'نرخی دەستپێک:', 'Başlangıç:'))
+                          : LanguageService.tr('Price:', 'السعر:', 'نرخ:', 'Fiyat:'),
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '\$${price % 1 == 0 ? price.toInt() : price.toStringAsFixed(2)}',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFFF6B00)),
                     ),
                   ],
                 ),
-              ),
-              // Details
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TranslatedText(
-                      (item['title'] ?? '').toString(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
-                    ),
-                    const SizedBox(height: 5),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: isAuction ? const Color(0xFFFFF1E6) : const Color(0xFFF3E8FF),
-                        borderRadius: BorderRadius.circular(8),
+                const SizedBox(height: 6),
+                if (isAuction)
+                  Row(
+                    children: [
+                      const Icon(Icons.gavel_rounded, size: 13, color: Color(0xFF475569)),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$bidsCount ${LanguageService.tr('Bids', 'مزايدة', 'مەزاد', 'Teklif')}',
+                        style: const TextStyle(fontSize: 11, color: Color(0xFF475569), fontWeight: FontWeight.w600),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isAuction ? Icons.gavel_rounded : Icons.shopping_cart_outlined,
-                            size: 12,
+                      const SizedBox(width: 14),
+                      const Icon(Icons.schedule_rounded, size: 13, color: Color(0xFF475569)),
+                      const SizedBox(width: 4),
+                      Text(
+                        _timeLeft(item['auction_end_time']),
+                        style: const TextStyle(fontSize: 11, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      const Icon(Icons.storefront_outlined, size: 13, color: Color(0xFF475569)),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          (item['seller_store_name'] ?? '').toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGridProductCard(
+    Map<String, dynamic> item,
+    String img,
+    bool isAuction,
+    double curBid,
+    double price,
+    int bidsCount, {
+    bool compact = false,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(compact ? 14 : 18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: compact ? 6 : 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(compact ? 13 : 17)),
+              child: Container(
+                width: double.infinity,
+                height: double.infinity,
+                color: const Color(0xFFF8FAFC),
+                child: img.isNotEmpty
+                    ? CachedNetworkImage(
+                        imageUrl: img,
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => const Center(
+                          child: Icon(Icons.image_outlined, color: Color(0xFFCBD5E1), size: 26),
+                        ),
+                        errorWidget: (_, __, ___) => const Center(
+                          child: Icon(Icons.inventory_2_outlined, color: Color(0xFF94A3B8), size: 26),
+                        ),
+                      )
+                    : const Center(
+                        child: Icon(Icons.inventory_2_outlined, color: Color(0xFF94A3B8), size: 30),
+                      ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(compact ? 6 : 10, compact ? 6 : 9, compact ? 6 : 10, compact ? 6 : 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TranslatedText(
+                  (item['title'] ?? '').toString(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: compact ? 10.5 : 13.5, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
+                ),
+                SizedBox(height: compact ? 3 : 5),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 8, vertical: compact ? 2 : 3),
+                  decoration: BoxDecoration(
+                    color: isAuction ? const Color(0xFFFFF1E6) : const Color(0xFFF3E8FF),
+                    borderRadius: BorderRadius.circular(compact ? 6 : 8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isAuction ? Icons.gavel_rounded : Icons.shopping_cart_outlined,
+                        size: compact ? 9.5 : 12,
+                        color: isAuction ? const Color(0xFFEA580C) : const Color(0xFF7C3AED),
+                      ),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          isAuction
+                              ? LanguageService.tr('Auction', 'مزاد', 'مەزاد', 'Açık Artırma')
+                              : LanguageService.tr('Direct Buy', 'شراء مباشر', 'کڕینی ڕاستەوخۆ', 'Doğrudan Al'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: compact ? 8.5 : 10.5,
+                            fontWeight: FontWeight.w800,
                             color: isAuction ? const Color(0xFFEA580C) : const Color(0xFF7C3AED),
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            isAuction
-                                ? LanguageService.tr('Auction', 'مزاد', 'مەزاد', 'Açık Artırma')
-                                : LanguageService.tr('Direct Buy', 'شراء مباشر', 'کڕینی ڕاستەوخۆ', 'Doğrudan Al'),
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: isAuction ? const Color(0xFFEA580C) : const Color(0xFF7C3AED),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: compact ? 3 : 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    if (!compact) ...[
+                      Flexible(
+                        child: Text(
+                          isAuction
+                              ? (curBid > 0
+                                  ? LanguageService.tr('Current Bid:', 'المزايدة الحالية:', 'نرخی ئێستا:', 'Güncel Teklif:')
+                                  : LanguageService.tr('Starting Bid:', 'بداية المزاد:', 'نرخی دەستپێک:', 'Başlangıç:'))
+                              : LanguageService.tr('Price:', 'السعر:', 'نرخ:', 'Fiyat:'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(
+                      '\$${price % 1 == 0 ? price.toInt() : price.toStringAsFixed(2)}',
+                      style: TextStyle(fontSize: compact ? 12.5 : 15, fontWeight: FontWeight.w900, color: const Color(0xFFFF6B00)),
                     ),
-                    const SizedBox(height: 6),
+                  ],
+                ),
+                if (!compact) ...[
+                  const SizedBox(height: 6),
+                  if (isAuction)
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Flexible(
+                        const Icon(Icons.gavel_rounded, size: 12, color: Color(0xFF475569)),
+                        const SizedBox(width: 3),
+                        Text(
+                          '$bidsCount ${LanguageService.tr('Bids', 'مزايدة', 'مەزاد', 'Teklif')}',
+                          style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                        ),
+                        const Spacer(),
+                        const Icon(Icons.schedule_rounded, size: 12, color: Color(0xFF475569)),
+                        const SizedBox(width: 3),
+                        Text(
+                          _timeLeft(item['auction_end_time']),
+                          style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    )
+                  else
+                    Row(
+                      children: [
+                        const Icon(Icons.storefront_outlined, size: 12, color: Color(0xFF475569)),
+                        const SizedBox(width: 4),
+                        Expanded(
                           child: Text(
-                            isAuction
-                                ? (curBid > 0
-                                    ? LanguageService.tr('Current Bid:', 'المزايدة الحالية:', 'نرخی ئێستا:', 'Güncel Teklif:')
-                                    : LanguageService.tr('Starting Bid:', 'بداية المزاد:', 'نرخی دەستپێک:', 'Başlangıç:'))
-                                : LanguageService.tr('Price:', 'السعر:', 'نرخ:', 'Fiyat:'),
+                            (item['seller_store_name'] ?? '').toString(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                            style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.w600),
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '\$${price % 1 == 0 ? price.toInt() : price.toStringAsFixed(2)}',
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFFFF6B00)),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    if (isAuction)
-                      Row(
-                        children: [
-                          const Icon(Icons.gavel_rounded, size: 12, color: Color(0xFF475569)),
-                          const SizedBox(width: 3),
-                          Text(
-                            '$bidsCount ${LanguageService.tr('Bids', 'مزايدة', 'مەزاد', 'Teklif')}',
-                            style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.w600),
-                          ),
-                          const Spacer(),
-                          const Icon(Icons.schedule_rounded, size: 12, color: Color(0xFF475569)),
-                          const SizedBox(width: 3),
-                          Text(
-                            _timeLeft(item['auction_end_time']),
-                            style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      )
-                    else
-                      Row(
-                        children: [
-                          const Icon(Icons.storefront_outlined, size: 12, color: Color(0xFF475569)),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              (item['seller_store_name'] ?? '').toString(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-            ],
+                ] else ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    isAuction ? _timeLeft(item['auction_end_time']) : (item['seller_store_name'] ?? '').toString(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 8.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

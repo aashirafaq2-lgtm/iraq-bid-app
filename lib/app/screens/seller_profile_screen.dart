@@ -6,7 +6,7 @@ import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/language_dropdown_button.dart';
-import '../widgets/sellers_bottom_nav_bar.dart';
+import '../widgets/bottom_nav_bar.dart';
 
 /// Dedicated independent Profile screen EXCLUSIVELY for the Sellers section.
 /// Completely separated from "Our Products" — shows only Sellers stats
@@ -129,7 +129,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: const Color(0xFFF8FAFC),
-            bottomNavigationBar: const SellersBottomNavBar(currentRoute: '/seller-profile'),
+            bottomNavigationBar: const BottomNavBar(currentRoute: '/profile'),
             body: SafeArea(
               child: RefreshIndicator(
                 color: const Color(0xFF7C3AED),

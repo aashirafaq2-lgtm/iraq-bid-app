@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
-import '../widgets/sellers_bottom_nav_bar.dart';
+import '../widgets/bottom_nav_bar.dart';
 import '../widgets/language_dropdown_button.dart';
 import '../widgets/translated_text.dart';
 
@@ -69,7 +69,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: const Color(0xFFF8FAFC),
-            bottomNavigationBar: const SellersBottomNavBar(currentRoute: '/sellers'),
+            bottomNavigationBar: const BottomNavBar(currentRoute: '/home'),
             body: SafeArea(
               child: _loading
                   ? const Center(child: CircularProgressIndicator(color: Color(0xFFFF6B00)))
