@@ -127,6 +127,38 @@ class SellerMarketplaceService {
     return {};
   }
 
+  Future<List<Map<String, dynamic>>> fetchMySellerBids() async {
+    final res = await _dio.get('/my/bids');
+    final list = res.data?['data'];
+    if (list is List) {
+      return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
+  }
+
+  Future<List<Map<String, dynamic>>> fetchMySellerWishlist() async {
+    final res = await _dio.get('/my/wishlist');
+    final list = res.data?['data'];
+    if (list is List) {
+      return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
+  }
+
+  Future<bool> toggleSellerWishlist(int listingId) async {
+    final res = await _dio.post('/listings/$listingId/wishlist');
+    return res.data?['wishlisted'] == true;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchMySellerWons() async {
+    final res = await _dio.get('/my/wons');
+    final list = res.data?['data'];
+    if (list is List) {
+      return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return [];
+  }
+
   Future<Map<String, dynamic>> fetchMyOverview() async {
     final res = await _dio.get('/my/overview');
     final data = res.data?['data'];

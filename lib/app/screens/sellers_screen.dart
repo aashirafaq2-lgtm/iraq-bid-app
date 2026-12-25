@@ -5,10 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
-import '../widgets/bottom_nav_bar.dart';
+import '../widgets/sellers_bottom_nav_bar.dart';
 import '../widgets/language_dropdown_button.dart';
 import '../widgets/luxury_banner_carousel.dart';
 import '../widgets/translated_text.dart';
+import '../services/storage_service.dart';
 
 class SellersScreen extends StatefulWidget {
   const SellersScreen({super.key});
@@ -17,8 +18,7 @@ class SellersScreen extends StatefulWidget {
   State<SellersScreen> createState() => _SellersScreenState();
 }
 
-class _SellersScreenState extends State<SellersScreen>
-    with SingleTickerProviderStateMixin {
+class _SellersScreenState extends State<SellersScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   Timer? _ticker;
   Timer? _debounce;
@@ -28,7 +28,7 @@ class _SellersScreenState extends State<SellersScreen>
   int _gridColumns = 2; // 1 = 1x1, 2 = 2x2, 3 = 3x3
   bool _loading = true;
   List<Map<String, dynamic>> _items = [];
-  late final AnimationController _bannerAnim;
+  final Set<int> _wishlisted = {};
 
   static const List<Map<String, dynamic>> _categories = [
     {'id': 'All', 'icon': Icons.grid_view_rounded, 'en': 'All', 'ar': 'الكل', 'ku': 'هەموو', 'tr': 'Tümü'},
@@ -44,10 +44,6 @@ class _SellersScreenState extends State<SellersScreen>
   @override
   void initState() {
     super.initState();
-    _bannerAnim = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2200),
-    )..repeat(reverse: true);
     _load();
     _ticker = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
@@ -56,7 +52,6 @@ class _SellersScreenState extends State<SellersScreen>
 
   @override
   void dispose() {
-    _bannerAnim.dispose();
     _ticker?.cancel();
     _debounce?.cancel();
     _searchCtrl.dispose();
@@ -76,6 +71,18 @@ class _SellersScreenState extends State<SellersScreen>
           _items = list;
           _loading = false;
         });
+      }
+      if (await StorageService.isLoggedIn()) {
+        try {
+          final wl = await sellerMarketplaceService.fetchMySellerWishlist();
+          if (mounted) {
+            setState(() {
+              _wishlisted
+                ..clear()
+                ..addAll(wl.map((e) => (e['id'] as num?)?.toInt() ?? 0).where((x) => x > 0));
+            });
+          }
+        } catch (_) {}
       }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
@@ -106,7 +113,7 @@ class _SellersScreenState extends State<SellersScreen>
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: const Color(0xFFF8FAFC),
-            bottomNavigationBar: const BottomNavBar(currentRoute: '/home'),
+            bottomNavigationBar: const SellersBottomNavBar(currentRoute: '/sellers'),
             body: SafeArea(
               child: RefreshIndicator(
                 color: const Color(0xFFFF6B00),
@@ -147,19 +154,11 @@ class _SellersScreenState extends State<SellersScreen>
                       ),
                     ),
 
-                    // 5 Animated Luxury Promo Banners Carousel
+                    // 5 Animated Luxury Promo Banners Carousel (Purple Sellers banner removed per user request)
                     const SliverToBoxAdapter(
                       child: Padding(
-                        padding: EdgeInsets.fromLTRB(12, 2, 12, 12),
+                        padding: EdgeInsets.fromLTRB(12, 2, 12, 14),
                         child: RepaintBoundary(child: LuxuryBannerCarousel()),
-                      ),
-                    ),
-
-                    // Purple Gradient Sellers Hero Banner (matches mockup 1)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                        child: _buildHeroBanner(),
                       ),
                     ),
 
@@ -443,250 +442,6 @@ class _SellersScreenState extends State<SellersScreen>
           height: 40,
           child: Icon(icon, size: 22, color: color),
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeroBanner() {
-    return Container(
-      height: 132,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFEDE9FE), Color(0xFFDDD6FE), Color(0xFFC4B5FD)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF7C3AED).withValues(alpha: 0.16),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -18,
-            top: -18,
-            child: Container(
-              width: 110,
-              height: 110,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.25),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF5B21B6), Color(0xFF7C3AED)],
-                              ),
-                              borderRadius: BorderRadius.circular(11),
-                            ),
-                            child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 21),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            LanguageService.tr('Sellers', 'البائعين', 'فرۆشیاران', 'Satıcılar'),
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF3B0764),
-                              letterSpacing: -0.4,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        LanguageService.tr(
-                          'Explore products from all sellers in one place',
-                          'استكشف منتجات جميع البائعين في مكان واحد',
-                          'کاڵاکانی هەموو فرۆشیاران لە یەک شوێندا ببینە',
-                          'Tüm satıcıların ürünlerini tek yerde keşfedin',
-                        ),
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF4C1D95),
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                AnimatedBuilder(
-                  animation: _bannerAnim,
-                  builder: (_, child) {
-                    final dy = -4.5 * _bannerAnim.value;
-                    return Transform.translate(offset: Offset(0, dy), child: child);
-                  },
-                  child: SizedBox(
-                    width: 112,
-                    height: 98,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      alignment: Alignment.bottomCenter,
-                      children: [
-                        // Soft ground shadow
-                        Positioned(
-                          bottom: 4,
-                          child: Container(
-                            width: 96,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF4C1D95).withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                          ),
-                        ),
-                        // Store kiosk body
-                        Positioned(
-                          bottom: 10,
-                          child: Container(
-                            width: 78,
-                            height: 60,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF4C1D95).withValues(alpha: 0.15),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
-                            ),
-                            child: Center(
-                              child: Container(
-                                width: 58,
-                                height: 34,
-                                margin: const EdgeInsets.only(top: 10),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [Color(0xFFBAE6FD), Color(0xFFE0F2FE)],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  borderRadius: BorderRadius.circular(7),
-                                  border: Border.all(color: const Color(0xFF7DD3FC), width: 1.4),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        // Striped orange-and-white awning
-                        Positioned(
-                          top: 10,
-                          child: Container(
-                            width: 92,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFFEA580C).withValues(alpha: 0.25),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Row(
-                                children: List.generate(
-                                  7,
-                                  (i) => Expanded(
-                                    child: Container(
-                                      color: i.isEven ? const Color(0xFFFF6B00) : Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        // Orange shopping bag on left
-                        Positioned(
-                          left: 2,
-                          bottom: 8,
-                          child: Container(
-                            width: 28,
-                            height: 30,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              ),
-                              borderRadius: BorderRadius.circular(6),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFFEA580C).withValues(alpha: 0.35),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: const Center(
-                              child: Icon(Icons.shopping_bag_rounded, size: 15, color: Colors.white),
-                            ),
-                          ),
-                        ),
-                        // Stacked cardboard boxes on right
-                        Positioned(
-                          right: 0,
-                          bottom: 8,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 19,
-                                height: 14,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFBBF24),
-                                  borderRadius: BorderRadius.circular(3),
-                                  border: Border.all(color: const Color(0xFFD97706), width: 0.8),
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Container(
-                                width: 25,
-                                height: 16,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF59E0B),
-                                  borderRadius: BorderRadius.circular(3),
-                                  border: Border.all(color: const Color(0xFFB45309), width: 0.8),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -975,27 +730,77 @@ class _SellersScreenState extends State<SellersScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(compact ? 13 : 17)),
-              child: Container(
-                width: double.infinity,
-                height: double.infinity,
-                color: const Color(0xFFF8FAFC),
-                child: img.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: img,
-                        fit: BoxFit.cover,
-                        placeholder: (_, __) => const Center(
-                          child: Icon(Icons.image_outlined, color: Color(0xFFCBD5E1), size: 26),
-                        ),
-                        errorWidget: (_, __, ___) => const Center(
-                          child: Icon(Icons.inventory_2_outlined, color: Color(0xFF94A3B8), size: 26),
-                        ),
-                      )
-                    : const Center(
-                        child: Icon(Icons.inventory_2_outlined, color: Color(0xFF94A3B8), size: 30),
+            child: Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(compact ? 13 : 17)),
+                  child: Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    color: const Color(0xFFF8FAFC),
+                    child: img.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: img,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => const Center(
+                              child: Icon(Icons.image_outlined, color: Color(0xFFCBD5E1), size: 26),
+                            ),
+                            errorWidget: (_, __, ___) => const Center(
+                              child: Icon(Icons.inventory_2_outlined, color: Color(0xFF94A3B8), size: 26),
+                            ),
+                          )
+                        : const Center(
+                            child: Icon(Icons.inventory_2_outlined, color: Color(0xFF94A3B8), size: 30),
+                          ),
+                  ),
+                ),
+                Positioned(
+                  top: compact ? 5 : 8,
+                  right: compact ? 5 : 8,
+                  child: GestureDetector(
+                    onTap: () async {
+                      final ok = await StorageService.isLoggedIn();
+                      if (!ok) {
+                        if (mounted) context.push('/auth');
+                        return;
+                      }
+                      final lid = (item['id'] as num?)?.toInt() ?? 0;
+                      if (lid <= 0) return;
+                      HapticFeedback.selectionClick();
+                      try {
+                        final added = await sellerMarketplaceService.toggleSellerWishlist(lid);
+                        if (mounted) {
+                          setState(() {
+                            if (added) {
+                              _wishlisted.add(lid);
+                            } else {
+                              _wishlisted.remove(lid);
+                            }
+                          });
+                        }
+                      } catch (_) {}
+                    },
+                    child: Container(
+                      width: compact ? 24 : 30,
+                      height: compact ? 24 : 30,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.94),
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 5)],
                       ),
-              ),
+                      child: Icon(
+                        _wishlisted.contains((item['id'] as num?)?.toInt() ?? 0)
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        size: compact ? 13 : 16,
+                        color: _wishlisted.contains((item['id'] as num?)?.toInt() ?? 0)
+                            ? const Color(0xFFEF4444)
+                            : const Color(0xFF475569),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           Padding(

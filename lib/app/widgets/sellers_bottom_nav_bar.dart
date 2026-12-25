@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../services/language_service.dart';
 
-/// Dedicated independent bottom navigation bar EXCLUSIVELY for the Sellers section.
-/// Matches the exact clean blue-pill visual style of IRAQ BID while keeping
-/// Sellers 100% separated from "Our Products" (zero Bids, Wishlist, or Wons tabs).
+/// Dedicated independent 5-tab bottom navigation bar EXCLUSIVELY for the Sellers section.
+/// Exact same clean blue-pill visual style as Our Products, but every tab navigates to
+/// Sellers-only screens backed exclusively by seller_* tables & /api/seller-marketplace/*.
 /// Zero emojis used.
 class SellersBottomNavBar extends StatelessWidget {
   final String currentRoute;
@@ -21,12 +21,14 @@ class SellersBottomNavBar extends StatelessWidget {
       valueListenable: LanguageService.languageNotifier,
       builder: (context, _, __) {
         final isRTL = LanguageService.isRTL;
-        final isSellersActive = currentRoute == '/sellers' ||
+        final isHomeActive = currentRoute == '/sellers' ||
             currentRoute.startsWith('/seller-product') ||
             currentRoute.startsWith('/seller-store');
-        final isMySalesActive = currentRoute == '/sales-management?tab=sales';
-        final isMyProductsActive = currentRoute == '/sales-management';
-        final isProfileActive = currentRoute == '/seller-profile';
+        final isBidsActive = currentRoute == '/seller-bids';
+        final isWishlistActive = currentRoute == '/seller-wishlist';
+        final isWonsActive = currentRoute == '/seller-wons';
+        final isProfileActive = currentRoute == '/seller-profile' ||
+            currentRoute == '/sales-management';
 
         return Directionality(
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
@@ -52,10 +54,10 @@ class SellersBottomNavBar extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _SellersNavItem(
-                      icon: Icons.storefront_outlined,
-                      activeIcon: Icons.storefront_rounded,
-                      label: LanguageService.tr('Sellers', 'البائعين', 'فرۆشیاران', 'Satıcılar'),
-                      isActive: isSellersActive,
+                      icon: Icons.home_outlined,
+                      activeIcon: Icons.home_rounded,
+                      label: LanguageService.tr('Home', 'الرئيسية', 'سەرەکی', 'Ana Sayfa'),
+                      isActive: isHomeActive,
                       onTap: () {
                         if (currentRoute != '/sellers') {
                           context.go('/sellers');
@@ -63,24 +65,35 @@ class SellersBottomNavBar extends StatelessWidget {
                       },
                     ),
                     _SellersNavItem(
-                      icon: Icons.inventory_2_outlined,
-                      activeIcon: Icons.inventory_2_rounded,
-                      label: LanguageService.tr('My Products', 'منتجاتي', 'کاڵاکانم', 'Ürünlerim'),
-                      isActive: isMyProductsActive,
+                      icon: Icons.gavel_outlined,
+                      activeIcon: Icons.gavel_rounded,
+                      label: LanguageService.tr('Bids', 'المزادات', 'مەزادەکان', 'Teklifler'),
+                      isActive: isBidsActive,
                       onTap: () {
-                        if (!isMyProductsActive) {
-                          context.go('/sales-management');
+                        if (!isBidsActive) {
+                          context.go('/seller-bids');
                         }
                       },
                     ),
                     _SellersNavItem(
-                      icon: Icons.payments_outlined,
-                      activeIcon: Icons.payments_rounded,
-                      label: LanguageService.tr('My Sales', 'مبيعاتي', 'فرۆشتنەکانم', 'Satışlarım'),
-                      isActive: isMySalesActive,
+                      icon: Icons.favorite_border_rounded,
+                      activeIcon: Icons.favorite_rounded,
+                      label: LanguageService.tr('Wishlist', 'المفضلة', 'دڵخوازەکان', 'Favoriler'),
+                      isActive: isWishlistActive,
                       onTap: () {
-                        if (!isMySalesActive) {
-                          context.go('/sales-management?tab=sales');
+                        if (!isWishlistActive) {
+                          context.go('/seller-wishlist');
+                        }
+                      },
+                    ),
+                    _SellersNavItem(
+                      icon: Icons.check_circle_outline_rounded,
+                      activeIcon: Icons.check_circle_rounded,
+                      label: LanguageService.tr('Wons', 'الرابحة', 'براوەکان', 'Kazanılanlar'),
+                      isActive: isWonsActive,
+                      onTap: () {
+                        if (!isWonsActive) {
+                          context.go('/seller-wons');
                         }
                       },
                     ),
@@ -90,7 +103,7 @@ class SellersBottomNavBar extends StatelessWidget {
                       label: LanguageService.tr('Profile', 'حسابي', 'پڕۆفایل', 'Profil'),
                       isActive: isProfileActive,
                       onTap: () {
-                        if (!isProfileActive) {
+                        if (currentRoute != '/seller-profile') {
                           context.go('/seller-profile');
                         }
                       },
@@ -138,7 +151,7 @@ class _SellersNavItemState extends State<_SellersNavItem>
       duration: const Duration(milliseconds: 140),
       reverseDuration: const Duration(milliseconds: 140),
     );
-    _scale = Tween<double>(begin: 1.0, end: 0.84).animate(
+    _scale = Tween<double>(begin: 1.0, end: 0.82).animate(
       CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
     );
   }
@@ -167,14 +180,14 @@ class _SellersNavItemState extends State<_SellersNavItem>
       child: ScaleTransition(
         scale: _scale,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   color: widget.isActive ? const Color(0xFFE0F2FE) : Colors.transparent,
                   borderRadius: BorderRadius.circular(12),

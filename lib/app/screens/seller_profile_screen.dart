@@ -6,11 +6,11 @@ import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/language_dropdown_button.dart';
-import '../widgets/bottom_nav_bar.dart';
+import '../widgets/sellers_bottom_nav_bar.dart';
 
-/// Dedicated independent Profile screen EXCLUSIVELY for the Sellers section.
-/// Completely separated from "Our Products" — shows only Sellers stats
-/// (Live Products, Items Sold, Warehouse) and Sellers management actions.
+/// Dedicated Sellers Profile screen matching Screenshot 7 pixel-for-pixel.
+/// All stats (My Bids, Items Won, Wishlist) are fetched EXCLUSIVELY from
+/// Sellers tables via /api/seller-marketplace/my/profile.
 /// Zero emojis used.
 class SellerProfileScreen extends StatefulWidget {
   const SellerProfileScreen({super.key});
@@ -25,9 +25,9 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
   String _name = '';
   String _phone = '';
   String _city = '';
-  int _liveCount = 0;
-  int _soldCount = 0;
-  int _warehouseCount = 0;
+  int _bidsCount = 0;
+  int _wonsCount = 0;
+  int _wishlistCount = 0;
 
   @override
   void initState() {
@@ -38,33 +38,20 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final loggedIn = await StorageService.isLoggedIn();
-      if (!loggedIn) {
-        if (mounted) {
-          setState(() => _loading = false);
-        }
+      final ok = await StorageService.isLoggedIn();
+      if (!ok) {
+        if (mounted) setState(() => _loading = false);
         return;
       }
-
-      try {
-        final data = await sellerMarketplaceService.fetchMyProfile();
-        _userId = int.tryParse('${data['id'] ?? 0}') ?? 0;
-        _name = (data['store_name'] ?? data['name'] ?? '').toString();
-        _phone = (data['phone'] ?? '').toString();
-        _city = (data['city'] ?? 'Iraq').toString();
-        final counts = data['counts'] is Map
-            ? Map<String, dynamic>.from(data['counts'])
-            : <String, dynamic>{};
-        _liveCount = (counts['live'] is num) ? (counts['live'] as num).toInt() : 0;
-        _soldCount = (counts['sold'] is num) ? (counts['sold'] as num).toInt() : 0;
-        final cw = (counts['company_warehouse'] is num)
-            ? (counts['company_warehouse'] as num).toInt()
-            : 0;
-        final mw = (counts['my_warehouse'] is num)
-            ? (counts['my_warehouse'] as num).toInt()
-            : 0;
-        _warehouseCount = cw + mw;
-      } catch (_) {}
+      final data = await sellerMarketplaceService.fetchMyProfile();
+      _userId = int.tryParse('${data['id'] ?? 0}') ?? 0;
+      _name = (data['store_name'] ?? data['name'] ?? '').toString();
+      _phone = (data['phone'] ?? '').toString();
+      _city = (data['city'] ?? 'Iraq').toString();
+      _bidsCount = (data['my_bids_count'] is num) ? (data['my_bids_count'] as num).toInt() : 0;
+      _wonsCount = (data['items_won_count'] is num) ? (data['items_won_count'] as num).toInt() : 0;
+      _wishlistCount = (data['wishlist_count'] is num) ? (data['wishlist_count'] as num).toInt() : 0;
+    } catch (_) {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -88,10 +75,10 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
         ),
         content: Text(
           LanguageService.tr(
-            'Are you sure you want to log out of your account?',
+            'Are you sure you want to log out?',
             'هل أنت متأكد من تسجيل الخروج؟',
-            'دڵنیایت دەتەوێت لە هەژمارەکەت بچیتە دەرەوە؟',
-            'Hesabınızdan çıkış yapmak istediğinize emin misiniz?',
+            'دڵنیایت دەتەوێت بچیتە دەرەوە؟',
+            'Çıkış yapmak istediğinize emin misiniz?',
           ),
         ),
         actions: [
@@ -101,10 +88,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
-              elevation: 0,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), elevation: 0),
             child: Text(
               LanguageService.tr('Log Out', 'خروج', 'چوونەدەرەوە', 'Çıkış'),
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
@@ -128,35 +112,26 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
         return Directionality(
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
-            backgroundColor: const Color(0xFFF8FAFC),
-            bottomNavigationBar: const BottomNavBar(currentRoute: '/profile'),
+            backgroundColor: const Color(0xFFFFFFFF),
+            bottomNavigationBar: const SellersBottomNavBar(currentRoute: '/seller-profile'),
             body: SafeArea(
               child: RefreshIndicator(
-                color: const Color(0xFF7C3AED),
+                color: const Color(0xFF0284C7),
                 onRefresh: _load,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
                   children: [
-                    // Header with BIG original logo + Language Dropdown
+                    // Top Bar matching Screenshot 7: Back arrow + BIG logo + Language dropdown
                     Row(
                       children: [
-                        Material(
-                          color: Colors.white,
-                          shape: const CircleBorder(side: BorderSide(color: Color(0xFFE2E8F0))),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () => context.go('/sellers'),
-                            child: SizedBox(
-                              width: 40,
-                              height: 40,
-                              child: Icon(
-                                isRTL ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
-                                size: 22,
-                                color: const Color(0xFF0F172A),
-                              ),
-                            ),
+                        IconButton(
+                          icon: Icon(
+                            isRTL ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+                            color: const Color(0xFF0F172A),
+                            size: 24,
                           ),
+                          onPressed: () => context.go('/sellers'),
                         ),
                         Expanded(
                           child: Center(
@@ -167,187 +142,169 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                             ),
                           ),
                         ),
-                        LanguageDropdownButton(
-                          compact: true,
-                          onChanged: () => setState(() {}),
-                        ),
+                        LanguageDropdownButton(compact: true, onChanged: () => setState(() {})),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 6),
 
-                    // Title
-                    Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF3E8FF),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(Icons.storefront_rounded, color: Color(0xFF7C3AED), size: 22),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          LanguageService.tr(
-                            'Seller Profile',
-                            'حساب البائع',
-                            'پڕۆفایلی فرۆشیار',
-                            'Satıcı Profili',
-                          ),
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                      ],
+                    // Bold heading "My Profile"
+                    Text(
+                      LanguageService.tr('My Profile', 'حسابي', 'پڕۆفایلەکەم', 'Profilim'),
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF0F172A),
+                        letterSpacing: -0.4,
+                      ),
                     ),
                     const SizedBox(height: 14),
 
                     if (_loading)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 64),
-                        child: Center(child: CircularProgressIndicator(color: Color(0xFF7C3AED))),
+                        child: Center(child: CircularProgressIndicator(color: Color(0xFF0284C7))),
                       )
                     else ...[
-                      // User Identity Card
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.03),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 64,
-                              height: 64,
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFFEDE9FE), Color(0xFFDDD6FE)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                shape: BoxShape.circle,
-                                border: Border.all(color: const Color(0xFFC4B5FD), width: 2),
+                      // Identity Card (Screenshot 7)
+                      GestureDetector(
+                        onTap: () {
+                          if (_userId > 0) context.push('/seller-store/$_userId');
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.03),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
                               ),
-                              child: const Icon(Icons.person_rounded, size: 36, color: Color(0xFF6D28D9)),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Stack(
+                                clipBehavior: Clip.none,
                                 children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          _name.isNotEmpty
-                                              ? _name
-                                              : LanguageService.tr(
-                                                  'IRAQ BID Seller',
-                                                  'بائع مزاد العراق',
-                                                  'فرۆشیاری مزاد العراق',
-                                                  'IRAQ BID Satıcısı',
-                                                ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.w900,
-                                            color: Color(0xFF0F172A),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 5),
-                                      const Icon(Icons.verified_rounded, color: Color(0xFFFF6B00), size: 18),
-                                    ],
+                                  Container(
+                                    width: 72,
+                                    height: 72,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFE0F2FE),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.person_rounded, size: 42, color: Color(0xFF0284C7)),
                                   ),
-                                  if (_phone.isNotEmpty) ...[
-                                    const SizedBox(height: 3),
+                                  Positioned(
+                                    bottom: 0,
+                                    right: isRTL ? null : 0,
+                                    left: isRTL ? 0 : null,
+                                    child: Container(
+                                      width: 24,
+                                      height: 24,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF0284C7),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white, width: 2),
+                                      ),
+                                      child: const Icon(Icons.edit_rounded, size: 12, color: Colors.white),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _name.isNotEmpty
+                                          ? _name
+                                          : LanguageService.tr('IRAQ BID Seller', 'بائع مزاد العراق', 'فرۆشیاری مزاد العراق', 'IRAQ BID Satıcısı'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                                    ),
+                                    if (_phone.isNotEmpty) ...[
+                                      const SizedBox(height: 3),
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.phone_outlined, size: 14, color: Color(0xFF475569)),
+                                          const SizedBox(width: 6),
+                                          Text(_phone, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+                                        ],
+                                      ),
+                                    ],
+                                    const SizedBox(height: 2),
                                     Row(
                                       children: [
-                                        const Icon(Icons.phone_outlined, size: 14, color: Color(0xFF64748B)),
-                                        const SizedBox(width: 5),
+                                        const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF475569)),
+                                        const SizedBox(width: 6),
                                         Text(
-                                          _phone,
-                                          style: const TextStyle(fontSize: 13, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                                          _city.isNotEmpty ? _city : 'Iraq',
+                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
                                         ),
                                       ],
                                     ),
                                   ],
-                                  const SizedBox(height: 2),
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF64748B)),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        _city.isNotEmpty ? _city : 'Iraq',
-                                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ],
+                              Icon(
+                                isRTL ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                                color: const Color(0xFF64748B),
+                                size: 22,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 14),
 
-                      // Sellers-Only Stats Row (NO Bids, NO Won Auctions, NO Wishlist)
+                      // 3 Stat Cards matching Screenshot 7 (STRICTLY Sellers data!)
                       Row(
                         children: [
                           _statCard(
-                            icon: Icons.sensors_rounded,
-                            color: const Color(0xFF16A34A),
-                            bg: const Color(0xFFDCFCE7),
-                            value: '$_liveCount',
-                            label: LanguageService.tr('Live Products', 'منتجات نشطة', 'کاڵای چالاک', 'Aktif Ürün'),
-                            onTap: () => context.push('/sales-management'),
+                            icon: Icons.gavel_rounded,
+                            iconColor: const Color(0xFF2563EB),
+                            value: '$_bidsCount',
+                            label: LanguageService.tr('My Bids', 'مزايداتي', 'مەزادەکانم', 'Tekliflerim'),
+                            onTap: () => context.go('/seller-bids'),
                           ),
                           const SizedBox(width: 10),
                           _statCard(
-                            icon: Icons.check_circle_outline_rounded,
-                            color: const Color(0xFF2563EB),
-                            bg: const Color(0xFFDBEAFE),
-                            value: '$_soldCount',
-                            label: LanguageService.tr('Items Sold', 'المباعة', 'فرۆشراوەکان', 'Satılanlar'),
-                            onTap: () => context.push('/sales-management'),
+                            icon: Icons.emoji_events_rounded,
+                            iconColor: const Color(0xFFF59E0B),
+                            value: '$_wonsCount',
+                            label: LanguageService.tr('Items Won', 'العناصر الرابحة', 'براوەکان', 'Kazanılanlar'),
+                            onTap: () => context.go('/seller-wons'),
                           ),
                           const SizedBox(width: 10),
                           _statCard(
-                            icon: Icons.warehouse_outlined,
-                            color: const Color(0xFFFF6B00),
-                            bg: const Color(0xFFFFF1E6),
-                            value: '$_warehouseCount',
-                            label: LanguageService.tr('Warehouse', 'المخزن', 'کۆگا', 'Depo'),
-                            onTap: () => context.push('/sales-management'),
+                            icon: Icons.favorite_border_rounded,
+                            iconColor: const Color(0xFF9333EA),
+                            value: '$_wishlistCount',
+                            label: LanguageService.tr('Wishlist', 'المفضلة', 'دڵخوازەکان', 'Favoriler'),
+                            onTap: () => context.go('/seller-wishlist'),
                           ),
                         ],
                       ),
                       const SizedBox(height: 16),
 
-                      // Sellers Menu Card
+                      // Menu Card matching Screenshot 7 exactly:
+                      // Sales Management | Support | About IRAQ BID | Log Out
                       Container(
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(18),
                           border: Border.all(color: const Color(0xFFE2E8F0)),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.025),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
+                              color: Colors.black.withValues(alpha: 0.03),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
                             ),
                           ],
                         ),
@@ -356,56 +313,32 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                             _menuTile(
                               icon: Icons.trending_up_rounded,
                               iconColor: const Color(0xFF0284C7),
-                              bgColor: const Color(0xFFE0F2FE),
                               title: LanguageService.tr('Sales Management', 'إدارة المبيعات', 'بەڕێوەبردنی فرۆشتن', 'Satış Yönetimi'),
                               onTap: () => context.push('/sales-management'),
                               isRTL: isRTL,
                             ),
-                            const Divider(height: 1, indent: 60, color: Color(0xFFF1F5F9)),
-                            if (_userId > 0) ...[
-                              _menuTile(
-                                icon: Icons.store_mall_directory_outlined,
-                                iconColor: const Color(0xFF7C3AED),
-                                bgColor: const Color(0xFFF3E8FF),
-                                title: LanguageService.tr('My Store', 'متجري', 'دوکانەکەم', 'Mağazam'),
-                                onTap: () => context.push('/seller-store/$_userId'),
-                                isRTL: isRTL,
-                              ),
-                              const Divider(height: 1, indent: 60, color: Color(0xFFF1F5F9)),
-                            ],
+                            const Divider(height: 1, indent: 56, color: Color(0xFFF1F5F9)),
                             _menuTile(
                               icon: Icons.headset_mic_outlined,
                               iconColor: const Color(0xFF0F172A),
-                              bgColor: const Color(0xFFF1F5F9),
                               title: LanguageService.tr('Support', 'الدعم الفني', 'پشتگیری', 'Destek'),
                               onTap: _openSupport,
                               isRTL: isRTL,
                             ),
-                            const Divider(height: 1, indent: 60, color: Color(0xFFF1F5F9)),
+                            const Divider(height: 1, indent: 56, color: Color(0xFFF1F5F9)),
                             _menuTile(
-                              icon: Icons.description_outlined,
+                              icon: Icons.info_outline_rounded,
                               iconColor: const Color(0xFF0F172A),
-                              bgColor: const Color(0xFFF8FAFC),
-                              title: LanguageService.tr('Terms & Conditions', 'الشروط والأحكام', 'مەرجەکان', 'Şartlar ve Koşullar'),
+                              title: LanguageService.tr('About IRAQ BID', 'عن مزاد العراق', 'دەربارەی مزاد العراق', 'IRAQ BID Hakkında'),
                               onTap: () => context.push('/terms-and-conditions'),
                               isRTL: isRTL,
                             ),
-                            const Divider(height: 1, indent: 60, color: Color(0xFFF1F5F9)),
-                            _menuTile(
-                              icon: Icons.privacy_tip_outlined,
-                              iconColor: const Color(0xFF0F172A),
-                              bgColor: const Color(0xFFF8FAFC),
-                              title: LanguageService.tr('Privacy Policy', 'سياسة الخصوصية', 'سیاسەتی نهێنی', 'Gizlilik Politikası'),
-                              onTap: () => context.push('/privacy-policy'),
-                              isRTL: isRTL,
-                            ),
-                            const Divider(height: 1, indent: 60, color: Color(0xFFF1F5F9)),
+                            const Divider(height: 1, indent: 56, color: Color(0xFFF1F5F9)),
                             _menuTile(
                               icon: Icons.logout_rounded,
-                              iconColor: const Color(0xFFDC2626),
-                              bgColor: const Color(0xFFFEE2E2),
+                              iconColor: const Color(0xFFEF4444),
                               title: LanguageService.tr('Log Out', 'تسجيل الخروج', 'چوونەدەرەوە', 'Çıkış Yap'),
-                              textColor: const Color(0xFFDC2626),
+                              textColor: const Color(0xFFEF4444),
                               showChevron: false,
                               onTap: _handleLogout,
                               isRTL: isRTL,
@@ -426,8 +359,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
 
   Widget _statCard({
     required IconData icon,
-    required Color color,
-    required Color bg,
+    required Color iconColor,
     required String value,
     required String label,
     required VoidCallback onTap,
@@ -439,38 +371,33 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
           onTap();
         },
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0xFFE2E8F0)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.025),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
           child: Column(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-                child: Icon(icon, color: color, size: 19),
-              ),
+              Icon(icon, color: iconColor, size: 28),
               const SizedBox(height: 8),
               Text(
                 value,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
               ),
               const SizedBox(height: 2),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
               ),
             ],
           ),
@@ -482,7 +409,6 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
   Widget _menuTile({
     required IconData icon,
     required Color iconColor,
-    required Color bgColor,
     required String title,
     required VoidCallback onTap,
     required bool isRTL,
@@ -495,27 +421,22 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
         onTap();
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, color: iconColor, size: 19),
-            ),
-            const SizedBox(width: 12),
+            Icon(icon, color: iconColor, size: 24),
+            const SizedBox(width: 14),
             Expanded(
               child: Text(
                 title,
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: textColor),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: textColor),
               ),
             ),
             if (showChevron)
               Icon(
                 isRTL ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-                color: const Color(0xFF94A3B8),
-                size: 21,
+                color: const Color(0xFF475569),
+                size: 22,
               ),
           ],
         ),

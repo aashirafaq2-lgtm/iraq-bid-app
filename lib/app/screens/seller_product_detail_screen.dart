@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
-import '../widgets/bottom_nav_bar.dart';
+import '../widgets/sellers_bottom_nav_bar.dart';
 import '../widgets/language_dropdown_button.dart';
 import '../widgets/translated_text.dart';
 import '../services/storage_service.dart';
@@ -26,6 +26,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
   int _activeImage = 0;
   int _infoTab = 0; // 0 = Description, 1 = Conditions
   double _bidAmount = 1;
+  bool _wishlisted = false;
   Timer? _timer;
 
   @override
@@ -354,7 +355,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: Colors.white,
-            bottomNavigationBar: const BottomNavBar(currentRoute: '/home'),
+            bottomNavigationBar: const SellersBottomNavBar(currentRoute: '/sellers'),
             body: SafeArea(
               child: _loading
                   ? const Center(child: CircularProgressIndicator(color: Color(0xFFFF6B00)))
@@ -409,6 +410,18 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                 _iconCircle(Icons.share_outlined, () {
                   Share.share('${item['title']} - IRAQ BID Sellers');
                 }),
+                const SizedBox(width: 6),
+                _iconCircle(
+                  _wishlisted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  () async {
+                    try {
+                      await _ensureAuth();
+                      final added = await sellerMarketplaceService.toggleSellerWishlist(widget.listingId);
+                      if (mounted) setState(() => _wishlisted = added);
+                    } catch (_) {}
+                  },
+                  color: _wishlisted ? const Color(0xFFEF4444) : const Color(0xFF0F172A),
+                ),
               ],
             ),
           ),

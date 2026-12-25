@@ -30,6 +30,9 @@ import '../screens/sellers_screen.dart';
 import '../screens/seller_product_detail_screen.dart';
 import '../screens/seller_store_screen.dart';
 import '../screens/seller_profile_screen.dart';
+import '../screens/seller_bids_screen.dart';
+import '../screens/seller_wishlist_screen.dart';
+import '../screens/seller_wons_screen.dart';
 import '../screens/sales_management_screen.dart';
 import '../screens/vip_containers_screen.dart';
 import '../screens/vip_live_arena_screen.dart';
@@ -417,6 +420,30 @@ class AppRouter {
         pageBuilder: (context, state) => _buildFadeSlidePage(
           key: state.pageKey,
           child: const SellerProfileScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/seller-bids',
+        name: 'seller-bids',
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          key: state.pageKey,
+          child: const SellerBidsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/seller-wishlist',
+        name: 'seller-wishlist',
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          key: state.pageKey,
+          child: const SellerWishlistScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/seller-wons',
+        name: 'seller-wons',
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          key: state.pageKey,
+          child: const SellerWonsScreen(),
         ),
       ),
       GoRoute(
