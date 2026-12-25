@@ -27,6 +27,9 @@ import '../screens/profile_setup_screen.dart';
 import '../screens/buyer_dashboard_screen.dart';
 import '../screens/live_sales_screen.dart';
 import '../screens/sellers_screen.dart';
+import '../screens/seller_product_detail_screen.dart';
+import '../screens/seller_store_screen.dart';
+import '../screens/sales_management_screen.dart';
 import '../screens/vip_containers_screen.dart';
 import '../screens/vip_live_arena_screen.dart';
 import '../models/product_model.dart';
@@ -372,6 +375,36 @@ class AppRouter {
         pageBuilder: (context, state) => _buildFadeSlidePage(
           key: state.pageKey,
           child: const SellersScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/seller-product/:id',
+        name: 'seller-product',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+          return _buildFadeSlidePage(
+            key: state.pageKey,
+            child: SellerProductDetailScreen(listingId: id),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/seller-store/:id',
+        name: 'seller-store',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+          return _buildFadeSlidePage(
+            key: state.pageKey,
+            child: SellerStoreScreen(sellerId: id),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/sales-management',
+        name: 'sales-management',
+        pageBuilder: (context, state) => _buildFadeSlidePage(
+          key: state.pageKey,
+          child: const SalesManagementScreen(),
         ),
       ),
       GoRoute(

@@ -1,0 +1,975 @@
+import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
+import '../services/language_service.dart';
+import '../services/seller_marketplace_service.dart';
+import '../services/storage_service.dart';
+import '../widgets/bid_confirm_sheet.dart';
+
+class SellerProductDetailScreen extends StatefulWidget {
+  final int listingId;
+  const SellerProductDetailScreen({super.key, required this.listingId});
+
+  @override
+  State<SellerProductDetailScreen> createState() => _SellerProductDetailScreenState();
+}
+
+class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
+  Map<String, dynamic>? _item;
+  bool _loading = true;
+  bool _submitting = false;
+  int _activeImage = 0;
+  int _infoTab = 0; // 0 = Description, 1 = Conditions
+  double _bidAmount = 1;
+  bool _liked = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _item?['selling_method'] == 'auction') setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await sellerMarketplaceService.fetchListingDetail(widget.listingId);
+      final cur = double.tryParse('${data['current_bid'] ?? 0}') ?? 0;
+      final start = double.tryParse('${data['starting_bid'] ?? 1}') ?? 1;
+      final inc = double.tryParse('${data['bid_increment'] ?? 1}') ?? 1;
+      if (mounted) {
+        setState(() {
+          _item = data;
+          _bidAmount = cur > 0 ? (cur + inc) : start;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  String _fmtMoney(double v) => v % 1 == 0 ? '\$${v.toInt()}' : '\$${v.toStringAsFixed(2)}';
+
+  String _timeLeftText(dynamic endRaw) {
+    if (endRaw == null) return '--:--:--';
+    final end = DateTime.tryParse(endRaw.toString());
+    if (end == null) return '--:--:--';
+    final diff = end.difference(DateTime.now());
+    if (diff.isNegative) {
+      return LanguageService.tr('Ended', 'انتهى', 'تەواو بوو', 'Bitti');
+    }
+    final h = diff.inHours;
+    final m = diff.inMinutes % 60;
+    final s = diff.inSeconds % 60;
+    return '${h.toString().padLeft(2, '0')}h ${m.toString().padLeft(2, '0')}m ${s.toString().padLeft(2, '0')}s';
+  }
+
+  String _ago(dynamic raw) {
+    final dt = DateTime.tryParse((raw ?? '').toString());
+    if (dt == null) return '';
+    final d = DateTime.now().difference(dt);
+    if (d.inMinutes < 1) return LanguageService.tr('Just now', 'الآن', 'ئێستا', 'Az önce');
+    if (d.inHours < 1) return '${d.inMinutes}m ago';
+    if (d.inDays < 1) return '${d.inHours}h ago';
+    return '${d.inDays}d ago';
+  }
+
+  Future<void> _ensureAuth() async {
+    final ok = await StorageService.isLoggedIn();
+    if (!ok && mounted) {
+      context.push('/auth');
+      throw Exception('LOGIN_REQUIRED');
+    }
+  }
+
+  Future<void> _handleBid() async {
+    try {
+      await _ensureAuth();
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    final confirmed = await BidConfirmSheet.show(context, bidAmount: _bidAmount);
+    if (!confirmed || !mounted) return;
+
+    setState(() => _submitting = true);
+    HapticFeedback.mediumImpact();
+    try {
+      await sellerMarketplaceService.placeBid(widget.listingId, _bidAmount);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF16A34A),
+            content: Text(
+              LanguageService.tr(
+                'Bid placed successfully at ${_fmtMoney(_bidAmount)}',
+                'تم تقديم المزايدة بنجاح بمبلغ ${_fmtMoney(_bidAmount)}',
+                'مەزادەکە بە سەرکەوتوویی تۆمارکرا بە ${_fmtMoney(_bidAmount)}',
+                'Teklifiniz ${_fmtMoney(_bidAmount)} olarak başarıyla verildi',
+              ),
+            ),
+          ),
+        );
+      }
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFFDC2626),
+            content: Text(SellerMarketplaceService.extractError(e)),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _handleBuyNow() async {
+    try {
+      await _ensureAuth();
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    final price = double.tryParse('${_item?['selling_price'] ?? 0}') ?? 0;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: LanguageService.isRTL ? TextDirection.rtl : TextDirection.ltr,
+        child: AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            LanguageService.tr('Confirm Purchase', 'تأكيد الشراء', 'دڵنیابوونەوە لە کڕین', 'Satın Almayı Onayla'),
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          content: Text(
+            LanguageService.tr(
+              'Buy "${_item?['title']}" now for ${_fmtMoney(price)}?',
+              'شراء "${_item?['title']}" الآن بسعر ${_fmtMoney(price)}؟',
+              'کڕینی "${_item?['title']}" ئێستا بە ${_fmtMoney(price)}؟',
+              '"${_item?['title']}" ürününü ${_fmtMoney(price)} karşılığında satın almak istiyor musunuz?',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(LanguageService.tr('Cancel', 'إلغاء', 'پاشگەزبوونەوە', 'İptal')),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF6B00), foregroundColor: Colors.white),
+              child: Text(LanguageService.tr('Buy Now', 'اشترِ الآن', 'ئێستا بکڕە', 'Hemen Al')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _submitting = true);
+    try {
+      await sellerMarketplaceService.buyNow(widget.listingId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF16A34A),
+            content: Text(
+              LanguageService.tr(
+                'Order placed! The seller will contact you for delivery.',
+                'تم تسجيل الطلب! سيتواصل معك البائع للتوصيل.',
+                'داواکاری تۆمارکرا! فرۆشیار بۆ گەیاندن پەیوەندیت پێوە دەکات.',
+                'Sipariş alındı! Satıcı teslimat için sizinle iletişime geçecektir.',
+              ),
+            ),
+          ),
+        );
+        context.pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text(SellerMarketplaceService.extractError(e))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _showOfferSheet() async {
+    try {
+      await _ensureAuth();
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    final priceCtrl = TextEditingController();
+    final noteCtrl = TextEditingController();
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Directionality(
+        textDirection: LanguageService.isRTL ? TextDirection.rtl : TextDirection.ltr,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 14), decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(99))),
+              ),
+              Text(
+                LanguageService.tr('Place an Offer', 'قدم عرضاً', 'پێشنیاری نرخ بنێرە', 'Teklif Ver'),
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: priceCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: LanguageService.tr('Offer Amount (\$)', 'قيمة العرض (\$)', 'بڕی پێشنیار (\$)', 'Teklif Tutarı (\$)'),
+                  prefixIcon: const Icon(Icons.attach_money_rounded, color: Color(0xFFFF6B00)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: noteCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: LanguageService.tr('Note (optional)', 'ملاحظة (اختياري)', 'تێبینی (ئارەزوومەندانە)', 'Not (isteğe bağlı)'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: () async {
+                  final amt = double.tryParse(priceCtrl.text.trim()) ?? 0;
+                  if (amt <= 0) return;
+                  try {
+                    await sellerMarketplaceService.placeOffer(widget.listingId, amt, note: noteCtrl.text.trim());
+                    if (ctx.mounted) Navigator.pop(ctx, true);
+                  } catch (e) {
+                    if (ctx.mounted) {
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text(SellerMarketplaceService.extractError(e))),
+                      );
+                    }
+                  }
+                },
+                icon: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
+                label: Text(
+                  LanguageService.tr('Send Offer', 'إرسال العرض', 'ناردنی پێشنیار', 'Teklifi Gönder'),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF6B00),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (sent == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFF16A34A),
+          content: Text(
+            LanguageService.tr('Your offer has been sent to the seller.', 'تم إرسال عرضك إلى البائع.', 'پێشنیارەکەت بۆ فرۆشیار نێردرا.', 'Teklifiniz satıcıya gönderildi.'),
+          ),
+        ),
+      );
+      _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Locale>(
+      valueListenable: LanguageService.languageNotifier,
+      builder: (context, _, __) {
+        final isRTL = LanguageService.isRTL;
+        return Directionality(
+          textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
+          child: Scaffold(
+            backgroundColor: Colors.white,
+            body: SafeArea(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator(color: Color(0xFFFF6B00)))
+                  : _item == null
+                      ? Center(
+                          child: Text(
+                            LanguageService.tr('Product not found', 'المنتج غير موجود', 'کاڵا نەدۆزرایەوە', 'Ürün bulunamadı'),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                          ),
+                        )
+                      : _buildBody(isRTL),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildBody(bool isRTL) {
+    final item = _item!;
+    final imgs = SellerMarketplaceService.parseImages(item['images']);
+    final isAuction = item['selling_method'] == 'auction';
+    final curBid = double.tryParse('${item['current_bid'] ?? 0}') ?? 0;
+    final startBid = double.tryParse('${item['starting_bid'] ?? 1}') ?? 1;
+    final inc = double.tryParse('${item['bid_increment'] ?? 1}') ?? 1;
+    final sellingPrice = double.tryParse('${item['selling_price'] ?? 0}') ?? 0;
+    final bids = (item['bids'] is List) ? (item['bids'] as List).cast<Map>() : <Map>[];
+    final storeName = (item['seller_store_name'] ?? item['store_name'] ?? 'IRAQ BID Seller').toString();
+    final sellerId = (item['seller_id'] as num?)?.toInt() ?? 0;
+    final descLines = (item['description'] ?? '').toString().split('\n').where((l) => l.trim().isNotEmpty).toList();
+    final condLines = (item['conditions'] ?? '').toString().split('\n').where((l) => l.trim().isNotEmpty).toList();
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top Bar with original logo
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+            child: Row(
+              children: [
+                _iconCircle(isRTL ? Icons.chevron_right_rounded : Icons.chevron_left_rounded, () => context.pop()),
+                Expanded(
+                  child: Center(
+                    child: Image.asset('assets/images/iraq_bid_header_logo.png', height: 34, fit: BoxFit.contain),
+                  ),
+                ),
+                _iconCircle(Icons.share_outlined, () {
+                  Share.share('${item['title']} - IRAQ BID Sellers');
+                }),
+                const SizedBox(width: 8),
+                _iconCircle(
+                  _liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  () => setState(() => _liked = !_liked),
+                  color: _liked ? const Color(0xFFEF4444) : const Color(0xFF0F172A),
+                ),
+              ],
+            ),
+          ),
+
+          // Main Image Viewer
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    height: 245,
+                    width: double.infinity,
+                    color: const Color(0xFFF8FAFC),
+                    child: imgs.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: imgs[_activeImage.clamp(0, imgs.length - 1)],
+                            fit: BoxFit.cover,
+                          )
+                        : const Center(child: Icon(Icons.inventory_2_outlined, size: 64, color: Color(0xFF94A3B8))),
+                  ),
+                ),
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isAuction ? const Color(0xFFFF6B00) : const Color(0xFF7C3AED),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(isAuction ? Icons.gavel_rounded : Icons.shopping_cart_outlined, size: 14, color: Colors.white),
+                        const SizedBox(width: 5),
+                        Text(
+                          isAuction
+                              ? LanguageService.tr('Auction', 'مزاد', 'مەزاد', 'Açık Artırma')
+                              : LanguageService.tr('Direct Buy', 'شراء مباشر', 'کڕینی ڕاستەوخۆ', 'Doğrudan Al'),
+                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (imgs.isNotEmpty)
+                  Positioned(
+                    bottom: 12,
+                    right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        '${_activeImage + 1}/${imgs.length}',
+                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          // Thumbnails
+          if (imgs.length > 1)
+            SizedBox(
+              height: 68,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                itemCount: imgs.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, idx) {
+                  final sel = idx == _activeImage;
+                  return GestureDetector(
+                    onTap: () => setState(() => _activeImage = idx),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 62,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: sel ? const Color(0xFFFF6B00) : const Color(0xFFE2E8F0),
+                          width: sel ? 2.2 : 1,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: CachedNetworkImage(imageUrl: imgs[idx], fit: BoxFit.cover),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+          // Title & Store Link
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  (item['title'] ?? '').toString(),
+                  style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFF0F172A), height: 1.2),
+                ),
+                if ((item['subtitle'] ?? '').toString().trim().isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    item['subtitle'].toString(),
+                    style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                GestureDetector(
+                  onTap: () => context.push('/seller-store/$sellerId'),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.storefront_rounded, size: 17, color: Color(0xFF0F172A)),
+                      const SizedBox(width: 6),
+                      Text(
+                        storeName,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF475569)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // AUCTION UI (matches mockup 2) vs DIRECT BUY UI (matches mockup 3)
+          if (isAuction) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFFED7AA).withValues(alpha: 0.7)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            curBid > 0
+                                ? LanguageService.tr('Current Bid', 'المزايدة الحالية', 'نرخی ئێستا', 'Güncel Teklif')
+                                : LanguageService.tr('Starting Bid', 'بداية المزاد', 'نرخی دەستپێک', 'Başlangıç Teklifi'),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _fmtMoney(curBid > 0 ? curBid : startBid),
+                            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFFFF6B00)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(width: 1, height: 42, color: const Color(0xFFE5D5C5)),
+                    const SizedBox(width: 18),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          LanguageService.tr('Bids', 'المزايدات', 'مەزادەکان', 'Teklifler'),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            const Icon(Icons.gavel_rounded, size: 20, color: Color(0xFF0F172A)),
+                            const SizedBox(width: 6),
+                            Text('${bids.length}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3E8FF),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.schedule_rounded, color: Color(0xFF6D28D9), size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      LanguageService.tr('Time Left', 'الوقت المتبقي', 'کاتی ماوە', 'Kalan Süre'),
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF4C1D95)),
+                    ),
+                    const Spacer(),
+                    Text(
+                      _timeLeftText(item['auction_end_time']),
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF5B21B6)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))],
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          LanguageService.tr('Place Your Bid', 'قدم مزايدتك', 'مەزادەکەت بنێرە', 'Teklifinizi Verin'),
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${LanguageService.tr('Bid Increment:', 'الزيادة:', 'زیادکردن:', 'Artış:')} ${_fmtMoney(inc)}',
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFFF6B00)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Row(
+                        children: [
+                          _stepBtn(Icons.remove_rounded, () {
+                            final minVal = curBid > 0 ? curBid + inc : startBid;
+                            if (_bidAmount - inc >= minVal) {
+                              HapticFeedback.selectionClick();
+                              setState(() => _bidAmount -= inc);
+                            }
+                          }),
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                _fmtMoney(_bidAmount),
+                                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                              ),
+                            ),
+                          ),
+                          _stepBtn(Icons.add_rounded, () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _bidAmount += inc);
+                          }),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: _submitting ? null : _handleBid,
+                        icon: _submitting
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            : const Icon(Icons.gavel_rounded, color: Colors.white, size: 19),
+                        label: Text(
+                          LanguageService.tr('Place Bid', 'تقديم المزايدة', 'مەزاد بکە', 'Teklif Ver'),
+                          style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w800),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF6B00),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            // Bidders Ranked List
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${LanguageService.tr('Bidders', 'المزايدون', 'مەزادکەران', 'Teklif Verenler')} (${bids.length})',
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+                    ),
+                    const SizedBox(height: 8),
+                    if (bids.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          LanguageService.tr('Be the first to place a bid.', 'كن أول من يقدم مزايدة.', 'یەکەم کەس بە کە مەزاد بکات.', 'İlk teklifi siz verin.'),
+                          style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                        ),
+                      )
+                    else
+                      ...bids.take(10).toList().asMap().entries.map((entry) {
+                        final idx = entry.key;
+                        final b = entry.value;
+                        final color = idx == 0
+                            ? const Color(0xFFF59E0B)
+                            : idx == 1
+                                ? const Color(0xFF94A3B8)
+                                : idx == 2
+                                    ? const Color(0xFFB45309)
+                                    : const Color(0xFFCBD5E1);
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 28,
+                                height: 28,
+                                decoration: BoxDecoration(color: color.withValues(alpha: 0.2), shape: BoxShape.circle),
+                                child: Icon(idx < 3 ? Icons.workspace_premium_rounded : Icons.person_rounded, size: 16, color: color),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text((b['bidder_name'] ?? 'Bidder').toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                              ),
+                              Text(
+                                _fmtMoney(double.tryParse('${b['amount'] ?? 0}') ?? 0),
+                                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFFFF6B00)),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(_ago(b['created_at']), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                            ],
+                          ),
+                        );
+                      }),
+                  ],
+                ),
+              ),
+            ),
+          ] else ...[
+            // Direct Buy Price Card
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFFED7AA).withValues(alpha: 0.7)),
+                ),
+                child: Row(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          LanguageService.tr('Price', 'السعر', 'نرخ', 'Fiyat'),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                        ),
+                        Text(
+                          _fmtMoney(sellingPrice),
+                          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Color(0xFFFF6B00)),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(20)),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle_rounded, size: 15, color: Color(0xFF16A34A)),
+                          const SizedBox(width: 5),
+                          Text(
+                            LanguageService.tr('In Stock', 'متوفر', 'بەردەستە', 'Stokta'),
+                            style: const TextStyle(color: Color(0xFF15803D), fontSize: 12.5, fontWeight: FontWeight.w800),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: _submitting ? null : _handleBuyNow,
+                  icon: _submitting
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : const Icon(Icons.shopping_cart_outlined, color: Colors.white, size: 20),
+                  label: Text(
+                    LanguageService.tr('Buy Now', 'اشترِ الآن', 'ئێستا بکڕە', 'Hemen Al'),
+                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFF6B00),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _showOfferSheet,
+                      icon: const Icon(Icons.gavel_rounded, size: 18, color: Color(0xFFEA580C)),
+                      label: Text(
+                        LanguageService.tr('Place an Offer', 'قدم عرضاً', 'پێشنیار بنێرە', 'Teklif Ver'),
+                        style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 13),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFFDBA74)),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => setState(() => _liked = !_liked),
+                      icon: Icon(_liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 18, color: _liked ? const Color(0xFFEF4444) : const Color(0xFF0F172A)),
+                      label: Text(
+                        LanguageService.tr('Add to Wishlist', 'أضف للمفضلة', 'بۆ دڵخوازەکان', 'Favorilere Ekle'),
+                        style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 13),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFE2E8F0)),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 18),
+
+          // Description / Conditions Tabs
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(14)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _infoTab = 0),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: _infoTab == 0 ? const Color(0xFFFF6B00) : Colors.transparent,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Center(
+                          child: Text(
+                            LanguageService.tr('Description', 'الوصف', 'وەسف', 'Açıklama'),
+                            style: TextStyle(fontWeight: FontWeight.w800, color: _infoTab == 0 ? Colors.white : const Color(0xFF334155)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _infoTab = 1),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: _infoTab == 1 ? const Color(0xFFFF6B00) : Colors.transparent,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Center(
+                          child: Text(
+                            LanguageService.tr('Conditions', 'الشروط', 'مەرجەکان', 'Koşullar'),
+                            style: TextStyle(fontWeight: FontWeight.w800, color: _infoTab == 1 ? Colors.white : const Color(0xFF334155)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: Column(
+                key: ValueKey(_infoTab),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: (_infoTab == 0 ? descLines : condLines).isEmpty
+                    ? [
+                        Text(
+                          _infoTab == 0
+                              ? LanguageService.tr('No description provided.', 'لا يوجد وصف.', 'هیچ وەسفێک نییە.', 'Açıklama yok.')
+                              : LanguageService.tr(
+                                  'All sales and returns follow IRAQ BID seller guidelines.',
+                                  'تخضع جميع المبيعات والإرجاع لإرشادات البائعين في مزاد العراق.',
+                                  'هەموو فرۆشتن و گەڕانەوەکان بەپێی ڕێنماییەکانی مزاد العراق دەبێت.',
+                                  'Tüm satış ve iadeler IRAQ BID satıcı kurallarına tabidir.',
+                                ),
+                          style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569), height: 1.45),
+                        ),
+                      ]
+                    : (_infoTab == 0 ? descLines : condLines)
+                        .map(
+                          (line) => Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  margin: const EdgeInsets.only(top: 7, right: 10, left: 4),
+                                  decoration: const BoxDecoration(color: Color(0xFFFF6B00), shape: BoxShape.circle),
+                                ),
+                                Expanded(
+                                  child: Text(line.trim(), style: const TextStyle(fontSize: 13.5, color: Color(0xFF1E293B), height: 1.4)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                        .toList(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _iconCircle(IconData icon, VoidCallback onTap, {Color color = const Color(0xFF0F172A)}) {
+    return Material(
+      color: const Color(0xFFF8FAFC),
+      shape: const CircleBorder(side: BorderSide(color: Color(0xFFE2E8F0))),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 20, color: color)),
+      ),
+    );
+  }
+
+  Widget _stepBtn(IconData icon, VoidCallback onTap) {
+    return Material(
+      color: Colors.white,
+      shape: const CircleBorder(side: BorderSide(color: Color(0xFFE2E8F0))),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 22, color: const Color(0xFF0F172A))),
+      ),
+    );
+  }
+}

@@ -616,6 +616,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         children: [
           _MenuItem(
+            icon: Icons.trending_up_rounded,
+            iconColor: const Color(0xFF0284C7),
+            bgColor: const Color(0xFFE0F2FE),
+            title: LanguageService.tr(
+              'Sales Management',
+              'إدارة المبيعات',
+              'بەڕێوەبردنی فرۆشتن',
+              'Satış Yönetimi',
+            ),
+            onTap: () => context.push('/sales-management'),
+          ),
+          const Divider(height: 1, indent: 56, color: Color(0xFFF1F5F9)),
+          _MenuItem(
             icon: Icons.share_rounded,
             iconColor: const Color(0xFF0284C7),
             bgColor: const Color(0xFFF0F9FF),
