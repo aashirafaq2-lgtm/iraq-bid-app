@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../services/api_service.dart';
 import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
 import '../services/storage_service.dart';
@@ -48,20 +47,13 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
       }
 
       try {
-        final profile = await apiService.getProfile();
-        final data = profile['data'] is Map ? profile['data'] : profile;
-        if (data is Map) {
-          _userId = int.tryParse('${data['id'] ?? 0}') ?? 0;
-          _name = (data['name'] ?? data['full_name'] ?? '').toString();
-          _phone = (data['phone'] ?? '').toString();
-          _city = (data['city'] ?? 'Iraq').toString();
-        }
-      } catch (_) {}
-
-      try {
-        final overview = await sellerMarketplaceService.fetchMyOverview();
-        final counts = overview['counts'] is Map
-            ? Map<String, dynamic>.from(overview['counts'])
+        final data = await sellerMarketplaceService.fetchMyProfile();
+        _userId = int.tryParse('${data['id'] ?? 0}') ?? 0;
+        _name = (data['store_name'] ?? data['name'] ?? '').toString();
+        _phone = (data['phone'] ?? '').toString();
+        _city = (data['city'] ?? 'Iraq').toString();
+        final counts = data['counts'] is Map
+            ? Map<String, dynamic>.from(data['counts'])
             : <String, dynamic>{};
         _liveCount = (counts['live'] is num) ? (counts['live'] as num).toInt() : 0;
         _soldCount = (counts['sold'] is num) ? (counts['sold'] as num).toInt() : 0;

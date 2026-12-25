@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
-import '../widgets/bottom_nav_bar.dart';
+import '../widgets/sellers_bottom_nav_bar.dart';
 import '../widgets/language_dropdown_button.dart';
 import '../widgets/translated_text.dart';
 
@@ -104,7 +104,7 @@ class _SellersScreenState extends State<SellersScreen>
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: const Color(0xFFF8FAFC),
-            bottomNavigationBar: const BottomNavBar(currentRoute: '/home'),
+            bottomNavigationBar: const SellersBottomNavBar(currentRoute: '/sellers'),
             body: SafeArea(
               child: RefreshIndicator(
                 color: const Color(0xFFFF6B00),

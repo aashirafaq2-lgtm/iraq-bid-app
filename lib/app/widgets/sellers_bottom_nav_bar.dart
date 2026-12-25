@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../services/language_service.dart';
 
 /// Dedicated independent bottom navigation bar EXCLUSIVELY for the Sellers section.
-/// Completely separated from "Our Products" — intentionally excludes My Bids,
-/// My Favorites (Wishlist), and My Won Auctions (Wons).
+/// Matches the exact clean blue-pill visual style of IRAQ BID while keeping
+/// Sellers 100% separated from "Our Products" (zero Bids, Wishlist, or Wons tabs).
 /// Zero emojis used.
 class SellersBottomNavBar extends StatelessWidget {
   final String currentRoute;
@@ -24,7 +24,9 @@ class SellersBottomNavBar extends StatelessWidget {
         final isSellersActive = currentRoute == '/sellers' ||
             currentRoute.startsWith('/seller-product') ||
             currentRoute.startsWith('/seller-store');
+        final isMySalesActive = currentRoute == '/sales-management?tab=sales';
         final isMyProductsActive = currentRoute == '/sales-management';
+        final isProfileActive = currentRoute == '/seller-profile';
 
         return Directionality(
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
@@ -32,13 +34,13 @@ class SellersBottomNavBar extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               border: const Border(
-                top: BorderSide(color: Color(0xFFE2E8F0), width: 1.1),
+                top: BorderSide(color: Color(0xFFF1F5F9), width: 1.2),
               ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 18,
-                  offset: const Offset(0, -5),
+                  blurRadius: 20,
+                  offset: const Offset(0, -6),
                 ),
               ],
             ),
@@ -54,8 +56,6 @@ class SellersBottomNavBar extends StatelessWidget {
                       activeIcon: Icons.storefront_rounded,
                       label: LanguageService.tr('Sellers', 'البائعين', 'فرۆشیاران', 'Satıcılar'),
                       isActive: isSellersActive,
-                      activeColor: const Color(0xFF7C3AED),
-                      activeBg: const Color(0xFFF3E8FF),
                       onTap: () {
                         if (currentRoute != '/sellers') {
                           context.go('/sellers');
@@ -67,34 +67,30 @@ class SellersBottomNavBar extends StatelessWidget {
                       activeIcon: Icons.inventory_2_rounded,
                       label: LanguageService.tr('My Products', 'منتجاتي', 'کاڵاکانم', 'Ürünlerim'),
                       isActive: isMyProductsActive,
-                      activeColor: const Color(0xFFFF6B00),
-                      activeBg: const Color(0xFFFFF1E6),
                       onTap: () {
                         if (!isMyProductsActive) {
-                          context.push('/sales-management');
+                          context.go('/sales-management');
                         }
                       },
                     ),
                     _SellersNavItem(
-                      icon: Icons.grid_view_outlined,
-                      activeIcon: Icons.grid_view_rounded,
-                      label: LanguageService.tr('Our Products', 'منتجاتنا', 'کاڵاکانمان', 'Ürünlerimiz'),
-                      isActive: false,
-                      activeColor: const Color(0xFF0284C7),
-                      activeBg: const Color(0xFFE0F2FE),
+                      icon: Icons.payments_outlined,
+                      activeIcon: Icons.payments_rounded,
+                      label: LanguageService.tr('My Sales', 'مبيعاتي', 'فرۆشتنەکانم', 'Satışlarım'),
+                      isActive: isMySalesActive,
                       onTap: () {
-                        context.go('/home');
+                        if (!isMySalesActive) {
+                          context.go('/sales-management?tab=sales');
+                        }
                       },
                     ),
                     _SellersNavItem(
                       icon: Icons.person_outline_rounded,
                       activeIcon: Icons.person_rounded,
                       label: LanguageService.tr('Profile', 'حسابي', 'پڕۆفایل', 'Profil'),
-                      isActive: currentRoute == '/seller-profile',
-                      activeColor: const Color(0xFF0F172A),
-                      activeBg: const Color(0xFFF1F5F9),
+                      isActive: isProfileActive,
                       onTap: () {
-                        if (currentRoute != '/seller-profile') {
+                        if (!isProfileActive) {
                           context.go('/seller-profile');
                         }
                       },
@@ -115,8 +111,6 @@ class _SellersNavItem extends StatefulWidget {
   final IconData activeIcon;
   final String label;
   final bool isActive;
-  final Color activeColor;
-  final Color activeBg;
   final VoidCallback onTap;
 
   const _SellersNavItem({
@@ -124,8 +118,6 @@ class _SellersNavItem extends StatefulWidget {
     required this.activeIcon,
     required this.label,
     required this.isActive,
-    required this.activeColor,
-    required this.activeBg,
     required this.onTap,
   });
 
@@ -143,10 +135,10 @@ class _SellersNavItemState extends State<_SellersNavItem>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 120),
-      reverseDuration: const Duration(milliseconds: 120),
+      duration: const Duration(milliseconds: 140),
+      reverseDuration: const Duration(milliseconds: 140),
     );
-    _scale = Tween<double>(begin: 1.0, end: 0.85).animate(
+    _scale = Tween<double>(begin: 1.0, end: 0.84).animate(
       CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
     );
   }
@@ -166,40 +158,42 @@ class _SellersNavItemState extends State<_SellersNavItem>
 
   @override
   Widget build(BuildContext context) {
-    const inactiveColor = Color(0xFF64748B);
+    const activeColor = Color(0xFF0284C7);
+    const inactiveColor = Color(0xFF94A3B8);
+
     return GestureDetector(
       onTap: _tap,
       behavior: HitTestBehavior.opaque,
       child: ScaleTransition(
         scale: _scale,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: widget.isActive ? widget.activeBg : Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
+                  color: widget.isActive ? const Color(0xFFE0F2FE) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   widget.isActive ? widget.activeIcon : widget.icon,
-                  color: widget.isActive ? widget.activeColor : inactiveColor,
-                  size: 22,
+                  color: widget.isActive ? activeColor : inactiveColor,
+                  size: 23,
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                widget.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 200),
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 11,
+                  color: widget.isActive ? activeColor : inactiveColor,
                   fontWeight: widget.isActive ? FontWeight.w800 : FontWeight.w600,
-                  color: widget.isActive ? widget.activeColor : inactiveColor,
                 ),
+                child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
             ],
           ),

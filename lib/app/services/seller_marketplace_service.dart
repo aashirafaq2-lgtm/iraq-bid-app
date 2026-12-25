@@ -7,7 +7,7 @@ class SellerMarketplaceService {
   static final SellerMarketplaceService instance = SellerMarketplaceService._();
 
   static const String _base = 'https://api.iraqbid.net/api/seller-marketplace';
-  static const String _uploadUrl = 'https://api.iraqbid.net/api/uploads/image';
+  static const String _uploadUrl = 'https://api.iraqbid.net/api/seller-marketplace/upload';
 
   late final Dio _dio = _buildDio();
 
@@ -39,6 +39,7 @@ class SellerMarketplaceService {
     final s = raw.toString().trim();
     if (s.isEmpty) return '';
     if (s.startsWith('http://') || s.startsWith('https://')) return s;
+    if (s.startsWith('/uploads/')) return 'https://api.iraqbid.net$s';
     return 'https://api.iraqbid.net/api/uploads/${s.replaceFirst(RegExp(r'^/+'), '')}';
   }
 
@@ -117,6 +118,13 @@ class SellerMarketplaceService {
       data: {'amount': amount, if (note != null && note.isNotEmpty) 'note': note},
     );
     return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> fetchMyProfile() async {
+    final res = await _dio.get('/my/profile');
+    final data = res.data?['data'];
+    if (data is Map) return Map<String, dynamic>.from(data);
+    return {};
   }
 
   Future<Map<String, dynamic>> fetchMyOverview() async {

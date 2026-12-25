@@ -6,11 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
-import '../widgets/bottom_nav_bar.dart';
+import '../widgets/sellers_bottom_nav_bar.dart';
 import '../widgets/language_dropdown_button.dart';
 import '../widgets/translated_text.dart';
 import '../services/storage_service.dart';
-import '../widgets/bid_confirm_sheet.dart';
 
 class SellerProductDetailScreen extends StatefulWidget {
   final int listingId;
@@ -103,8 +102,49 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
       return;
     }
     if (!mounted) return;
-    final confirmed = await BidConfirmSheet.show(context, bidAmount: _bidAmount);
-    if (!confirmed || !mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          LanguageService.tr(
+            'Confirm Seller Auction Bid',
+            'تأكيد مزايدة البائع',
+            'دڵنیاکردنەوەی مەزادی فرۆشیار',
+            'Satıcı Açık Artırma Teklifi',
+          ),
+          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+        ),
+        content: Text(
+          LanguageService.tr(
+            'You are placing a binding bid of ${_fmtMoney(_bidAmount)} on this seller listing.',
+            'أنت تقدم مزايدة ملزمة بمبلغ ${_fmtMoney(_bidAmount)} على منتج هذا البائع.',
+            'تۆ مەزادێکی پابەندکەر بە بڕی ${_fmtMoney(_bidAmount)} دەکەیت لەسەر ئەم کاڵایە.',
+            'Bu satıcı ürünü için ${_fmtMoney(_bidAmount)} tutarında bağlayıcı teklif veriyorsunuz.',
+          ),
+          style: const TextStyle(fontSize: 14, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(LanguageService.tr('Cancel', 'إلغاء', 'پاشگەزبوونەوە', 'İptal')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF6B00),
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: Text(
+              LanguageService.tr('Confirm Bid', 'تأكيد المزايدة', 'دڵنیاکردنەوە', 'Onayla'),
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
 
     setState(() => _submitting = true);
     HapticFeedback.mediumImpact();
@@ -314,7 +354,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: Colors.white,
-            bottomNavigationBar: const BottomNavBar(currentRoute: '/home'),
+            bottomNavigationBar: const SellersBottomNavBar(currentRoute: '/sellers'),
             body: SafeArea(
               child: _loading
                   ? const Center(child: CircularProgressIndicator(color: Color(0xFFFF6B00)))

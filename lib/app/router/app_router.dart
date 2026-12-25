@@ -403,10 +403,13 @@ class AppRouter {
       GoRoute(
         path: '/sales-management',
         name: 'sales-management',
-        pageBuilder: (context, state) => _buildFadeSlidePage(
-          key: state.pageKey,
-          child: const SalesManagementScreen(),
-        ),
+        pageBuilder: (context, state) {
+          final tab = state.uri.queryParameters['tab'] == 'sales' ? 1 : 0;
+          return _buildFadeSlidePage(
+            key: state.pageKey,
+            child: SalesManagementScreen(initialTab: tab),
+          );
+        },
       ),
       GoRoute(
         path: '/seller-profile',
