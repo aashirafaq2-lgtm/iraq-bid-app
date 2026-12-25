@@ -29,6 +29,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
   bool _wishlisted = false;
   bool _autoBidEnabled = false;
   bool _savingAutoBid = false;
+  bool _autoBidUserDirty = false;
   double? _autoBidMax;
   final TextEditingController _autoBidCtrl = TextEditingController();
   Timer? _timer;
@@ -62,10 +63,10 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
           _loading = false;
         });
       }
-      if (await StorageService.isLoggedIn()) {
+      if (await StorageService.isLoggedIn() && !_autoBidUserDirty) {
         try {
           final ab = await sellerMarketplaceService.getSellerAutoBid(widget.listingId);
-          if (mounted) {
+          if (mounted && !_autoBidUserDirty) {
             final act = ab['is_active'] == true;
             final mx = double.tryParse('${ab['max_amount'] ?? ''}');
             setState(() {
@@ -129,6 +130,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
         await sellerMarketplaceService.setSellerAutoBid(widget.listingId, isActive: false);
         if (mounted) {
           setState(() {
+            _autoBidUserDirty = false;
             _autoBidEnabled = false;
             _autoBidMax = null;
           });
@@ -137,7 +139,10 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
       if (mounted) setState(() => _savingAutoBid = false);
       return;
     }
-    setState(() => _autoBidEnabled = true);
+    setState(() {
+      _autoBidUserDirty = true;
+      _autoBidEnabled = true;
+    });
   }
 
   Future<void> _saveSellerAutoBid() async {
@@ -172,7 +177,11 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
         maxAmount: maxAmt,
       );
       if (mounted) {
-        setState(() => _autoBidMax = maxAmt);
+        setState(() {
+          _autoBidUserDirty = false;
+          _autoBidEnabled = true;
+          _autoBidMax = maxAmt;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: const Color(0xFF7C3AED),

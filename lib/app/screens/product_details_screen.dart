@@ -49,6 +49,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
   // Our Products Auto Bid State (completely separate from Sellers)
   bool _autoBidEnabled = false;
   bool _savingAutoBid = false;
+  bool _autoBidLoaded = false;
+  bool _autoBidUserDirty = false;
   double? _autoBidMax;
   final TextEditingController _autoBidCtrl = TextEditingController();
 
@@ -268,11 +270,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
           });
         }
         _loadProductData();
-    _liveBidTimer = Timer.periodic(const Duration(seconds: 2), (_) {
-      if (mounted && !_isSubmittingBid) {
-        _loadProductData();
-      }
-    });
       }
     });
   }
@@ -320,7 +317,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
         setState(() {
           _product = prod;
           _isLiked = inWish;
-          _bidAmount = nextBid;
+          _bidAmount = (_product == null || _bidAmount < nextBid) ? nextBid : _bidAmount;
           _similarProducts = allProds.where((p) => p.id != prod.id).toList();
           _productBids = fetchedBids;
           _uniqueBiddersCount = uniqueBidders;
@@ -332,10 +329,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
         _startAutoSlide();
         _startCountdownTimer();
 
-        // Load saved Our Products Auto Bid status
-        if (_isLoggedIn) {
+        // Load saved Our Products Auto Bid status once (never overwrite while user is interacting)
+        if (_isLoggedIn && !_autoBidLoaded && !_autoBidUserDirty) {
           apiService.getProductAutoBid(prod.id).then((ab) {
             if (!mounted) return;
+            _autoBidLoaded = true;
+            if (_autoBidUserDirty) return;
             final act = ab['is_active'] == true;
             final mx = double.tryParse('${ab['max_amount'] ?? ''}');
             setState(() {
@@ -493,6 +492,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
         await apiService.setProductAutoBid(_product!.id, isActive: false);
         if (mounted) {
           setState(() {
+            _autoBidUserDirty = false;
+            _autoBidLoaded = true;
             _autoBidEnabled = false;
             _autoBidMax = null;
           });
@@ -501,7 +502,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
       if (mounted) setState(() => _savingAutoBid = false);
       return;
     }
-    setState(() => _autoBidEnabled = true);
+    setState(() {
+      _autoBidUserDirty = true;
+      _autoBidEnabled = true;
+    });
   }
 
   Future<void> _saveProductAutoBid() async {
@@ -532,7 +536,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
     try {
       await apiService.setProductAutoBid(_product!.id, isActive: true, maxAmount: maxAmt);
       if (mounted) {
-        setState(() => _autoBidMax = maxAmt);
+        setState(() {
+          _autoBidUserDirty = false;
+          _autoBidLoaded = true;
+          _autoBidEnabled = true;
+          _autoBidMax = maxAmt;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: const Color(0xFF7C3AED),
