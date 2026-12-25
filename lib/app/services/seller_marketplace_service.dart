@@ -188,6 +188,60 @@ class SellerMarketplaceService {
     return {};
   }
 
+  Future<Map<String, Set<int>>> fetchClaimedCompanyWarehouseKeys() async {
+    try {
+      final res = await _dio.get(
+        '/company-warehouse/claimed-orders',
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 && res.data is Map && res.data['success'] == true) {
+        final data = res.data['data'];
+        final rawOrders = (data is Map ? data['order_ids'] : null);
+        final rawProducts = (data is Map ? data['product_ids'] : null);
+        final orderIds = <int>{};
+        final productIds = <int>{};
+        if (rawOrders is List) {
+          for (final v in rawOrders) {
+            final parsed = int.tryParse(v.toString());
+            if (parsed != null) orderIds.add(parsed);
+          }
+        }
+        if (rawProducts is List) {
+          for (final v in rawProducts) {
+            final parsed = int.tryParse(v.toString());
+            if (parsed != null) productIds.add(parsed);
+          }
+        }
+        return {'order_ids': orderIds, 'product_ids': productIds};
+      }
+    } catch (_) {}
+    return {'order_ids': <int>{}, 'product_ids': <int>{}};
+  }
+
+  Future<Map<String, dynamic>> claimWonItemForSellers({
+    int? orderId,
+    int? productId,
+  }) async {
+    final res = await _dio.post(
+      '/company-warehouse/claim',
+      data: {
+        if (orderId != null) 'order_id': orderId,
+        if (productId != null) 'product_id': productId,
+      },
+      options: Options(validateStatus: (s) => s != null && s < 500),
+    );
+    if (res.data is Map) {
+      final map = Map<String, dynamic>.from(res.data as Map);
+      map['statusCode'] = res.statusCode;
+      return map;
+    }
+    return {
+      'success': false,
+      'statusCode': res.statusCode,
+      'message': 'Unexpected response from server',
+    };
+  }
+
   Future<Map<String, dynamic>> createListing(Map<String, dynamic> payload) async {
     final res = await _dio.post('/my/listings', data: payload);
     return Map<String, dynamic>.from(res.data as Map);

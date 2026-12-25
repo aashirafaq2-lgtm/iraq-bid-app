@@ -6,6 +6,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 import '../services/language_service.dart';
+import '../services/seller_marketplace_service.dart';
 import '../utils/image_url_helper.dart';
 
 class WinsScreen extends StatefulWidget {
@@ -17,6 +18,8 @@ class WinsScreen extends StatefulWidget {
 
 class _WinsScreenState extends State<WinsScreen> {
   List<Map<String, dynamic>> _wonBids = [];
+  Set<int> _claimedOrderIds = {};
+  Set<int> _claimedProductIds = {};
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -43,11 +46,15 @@ class _WinsScreenState extends State<WinsScreen> {
     }
 
     try {
-      final response = await apiService.getBuyerBiddingHistory(
+      final wonFuture = apiService.getBuyerBiddingHistory(
         status: 'won',
         page: 1,
         limit: 50,
       );
+      final claimedFuture = sellerMarketplaceService.fetchClaimedCompanyWarehouseKeys();
+
+      final response = await wonFuture;
+      final claimedKeys = await claimedFuture;
 
       if (response['success'] == true) {
         final newBids = ((response['data'] as List?) ?? [])
@@ -58,12 +65,16 @@ class _WinsScreenState extends State<WinsScreen> {
         if (mounted) {
           setState(() {
             _wonBids = newBids;
+            _claimedOrderIds = claimedKeys['order_ids'] ?? <int>{};
+            _claimedProductIds = claimedKeys['product_ids'] ?? <int>{};
             _isLoading = false;
           });
         }
       } else {
         if (mounted) {
           setState(() {
+            _claimedOrderIds = claimedKeys['order_ids'] ?? _claimedOrderIds;
+            _claimedProductIds = claimedKeys['product_ids'] ?? _claimedProductIds;
             if (_wonBids.isEmpty) {
               _errorMessage = response['message'] as String? ?? 'Failed to load';
             }
@@ -84,7 +95,117 @@ class _WinsScreenState extends State<WinsScreen> {
   }
 
   bool get _isArabic => LanguageService.isArabic;
+  bool get _isRTL => LanguageService.isRTL;
   String _t(String en, String ar) => _isArabic ? ar : en;
+
+  int? _parseId(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is int) return raw > 0 ? raw : null;
+    final parsed = int.tryParse(raw.toString());
+    return (parsed != null && parsed > 0) ? parsed : null;
+  }
+
+  bool _isBidClaimed(Map<String, dynamic> bid) {
+    final oId = _parseId(bid['order_id'] ?? bid['orderId']);
+    final pId = _parseId(bid['product_id'] ?? bid['productId'] ?? bid['id']);
+    if (oId != null && _claimedOrderIds.contains(oId)) return true;
+    if (pId != null && _claimedProductIds.contains(pId)) return true;
+    return false;
+  }
+
+  Future<void> _openListForSaleDialog(Map<String, dynamic> bid) async {
+    final oId = _parseId(bid['order_id'] ?? bid['orderId']);
+    final pId = _parseId(bid['product_id'] ?? bid['productId'] ?? bid['id']);
+    final title = (bid['product_title'] ?? bid['title'] ?? LanguageService.tr('Won Product', 'منتج رابح', 'بەرهەمی براوە', 'Kazanılan Ürün')).toString();
+    final rawImage = (bid['product_image'] ?? bid['image_url'] ?? bid['imageUrl'] ?? '').toString();
+    final imageUrl = rawImage.isNotEmpty ? ImageUrlHelper.fixImageUrl(rawImage) : '';
+
+    final rawOriginal = bid['original_amount'] ?? bid['amount'] ?? bid['current_highest_bid'] ?? 0;
+    final originalVal = (rawOriginal is num) ? rawOriginal.toDouble() : double.tryParse(rawOriginal.toString()) ?? 0.0;
+    final couponCode = bid['coupon_code']?.toString();
+    final hasCoupon = couponCode != null && couponCode.trim().isNotEmpty && couponCode != 'null';
+    final rawDiscount = bid['discount_amount'] ?? 0;
+    final discountVal = (rawDiscount is num) ? rawDiscount.toDouble() : double.tryParse(rawDiscount.toString()) ?? 0.0;
+    final rawFinal = bid['final_price'] ?? (hasCoupon && discountVal > 0 ? (originalVal - discountVal) : originalVal);
+    final finalPriceVal = (rawFinal is num) ? rawFinal.toDouble() : double.tryParse(rawFinal.toString()) ?? originalVal;
+
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => _ListForSaleDialog(
+        title: title,
+        imageUrl: imageUrl,
+        price: finalPriceVal,
+        orderId: oId,
+        productId: pId,
+      ),
+    );
+
+    if (!mounted || result == null) return;
+
+    if (result['code'] == 'INSUFFICIENT_BALANCE') {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        builder: (ctx) => _InsufficientBalanceDialog(
+          onTopUp: () {
+            Navigator.of(ctx).pop();
+            context.push('/wallet');
+          },
+        ),
+      );
+      return;
+    }
+
+    if (result['success'] == true) {
+      setState(() {
+        if (oId != null) _claimedOrderIds.add(oId);
+        if (pId != null) _claimedProductIds.add(pId);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            LanguageService.tr(
+              'Product paid and added to your Sellers Company Warehouse.',
+              'تم الدفع وإضافة المنتج إلى مستودع البائعين الخاص بك.',
+              'بەرهەمەکە دراو و زیادکرا بۆ کۆگای فرۆشیارەکانت.',
+              'Ürün ödendi ve Satıcı Şirket Deponuza eklendi.',
+            ),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          backgroundColor: const Color(0xFF16A34A),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          action: SnackBarAction(
+            label: LanguageService.tr('View', 'عرض', 'بینین', 'Gör'),
+            textColor: Colors.white,
+            onPressed: () => context.push('/sales-management'),
+          ),
+        ),
+      );
+      _loadWonBids();
+      return;
+    }
+
+    if (result['code'] == 'ALREADY_CLAIMED') {
+      setState(() {
+        if (oId != null) _claimedOrderIds.add(oId);
+        if (pId != null) _claimedProductIds.add(pId);
+      });
+    }
+
+    final errMsg = (result['message'] ?? '').toString().trim();
+    if (errMsg.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errMsg, style: const TextStyle(fontWeight: FontWeight.w600)),
+          backgroundColor: const Color(0xFFEF4444),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +213,7 @@ class _WinsScreenState extends State<WinsScreen> {
       valueListenable: LanguageService.languageNotifier,
       builder: (context, locale, _) {
         return Directionality(
-          textDirection: _isArabic ? ui.TextDirection.rtl : ui.TextDirection.ltr,
+          textDirection: _isRTL ? ui.TextDirection.rtl : ui.TextDirection.ltr,
           child: Scaffold(
             backgroundColor: const Color(0xFFF8FAFC),
             body: SafeArea(
@@ -291,10 +412,14 @@ class _WinsScreenState extends State<WinsScreen> {
         separatorBuilder: (_, __) => const SizedBox(height: 14),
         itemBuilder: (context, index) {
           final bid = _wonBids[index];
+          final isClaimed = _isBidClaimed(bid);
           return _ExactWonCard(
             bid: bid,
             isArabic: _isArabic,
             index: index,
+            isClaimedForSellers: isClaimed,
+            onListForSaleTap: () => _openListForSaleDialog(bid),
+            onInSellersTap: () => context.push('/sales-management'),
             onCouponApplied: _loadWonBids,
             onTap: () {
               final pId = bid['product_id'] ?? bid['productId'] ?? bid['id'];
@@ -315,6 +440,9 @@ class _ExactWonCard extends StatelessWidget {
   final Map<String, dynamic> bid;
   final bool isArabic;
   final int index;
+  final bool isClaimedForSellers;
+  final VoidCallback onListForSaleTap;
+  final VoidCallback onInSellersTap;
   final VoidCallback onTap;
   final VoidCallback onCouponApplied;
 
@@ -322,6 +450,9 @@ class _ExactWonCard extends StatelessWidget {
     required this.bid,
     required this.isArabic,
     required this.index,
+    required this.isClaimedForSellers,
+    required this.onListForSaleTap,
+    required this.onInSellersTap,
     required this.onTap,
     required this.onCouponApplied,
   });
@@ -520,53 +651,61 @@ class _ExactWonCard extends StatelessWidget {
 
                   const SizedBox(height: 4),
 
-                  // 4. Price & Discount Row (Matching reference screenshot 100%)
+                  // 4. Price, Discount & List for Sale Row (Matching reference screenshot 100%)
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       if (hasCoupon && discountVal > 0) ...[
-                        // Strikethrough Original Price: e.g. $ 381
-                        Text(
-                          '\$ ${originalVal.toInt()}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF94A3B8),
-                            decoration: TextDecoration.lineThrough,
-                            decorationColor: Color(0xFF94A3B8),
-                            decorationThickness: 2,
+                        Flexible(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '\$ ${originalVal.toInt()}',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF94A3B8),
+                                  decoration: TextDecoration.lineThrough,
+                                  decorationColor: Color(0xFF94A3B8),
+                                  decorationThickness: 2,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  '\$ ${finalPriceVal.toStringAsFixed(finalPriceVal.truncateToDouble() == finalPriceVal ? 0 : 2)}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFF16A34A),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 8),
-
-                        // Discounted Green Price: e.g. $ 342.90
-                        Text(
-                          '\$ ${finalPriceVal.toStringAsFixed(finalPriceVal.truncateToDouble() == finalPriceVal ? 0 : 2)}',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF16A34A),
-                          ),
-                        ),
-                        const Spacer(),
-
-                        // Green % OFF Badge: e.g. 10% OFF
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFDCFCE7),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '$discountPercent% OFF',
-                            style: const TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF16A34A),
+                        const SizedBox(width: 6),
+                        if (!isDelivered && !isCancelled && !isShipped)
+                          _buildSellerActionPill()
+                        else
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDCFCE7),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '$discountPercent% OFF',
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF16A34A),
+                              ),
                             ),
                           ),
-                        ),
                       ] else ...[
-                        // Normal Price (No coupon used): e.g. $ 621
                         Text(
                           '\$ ${originalVal.toInt()}',
                           style: const TextStyle(
@@ -575,6 +714,9 @@ class _ExactWonCard extends StatelessWidget {
                             color: Color(0xFF16A34A),
                           ),
                         ),
+                        const Spacer(),
+                        if (!isDelivered && !isCancelled && !isShipped)
+                          _buildSellerActionPill(),
                       ],
                     ],
                   ),
@@ -875,6 +1017,70 @@ class _ExactWonCard extends StatelessWidget {
     );
   }
 
+  Widget _buildSellerActionPill() {
+    if (isClaimedForSellers) {
+      return GestureDetector(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onInSellersTap();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: const Color(0xFFECFDF5),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF86EFAC), width: 1.1),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.check_circle_outline_rounded, size: 13.5, color: Color(0xFF16A34A)),
+              const SizedBox(width: 4),
+              Text(
+                LanguageService.tr('In Sellers', 'في البائعين', 'لە فرۆشیاران', 'Satıcılarda'),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF16A34A),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onListForSaleTap();
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5.5),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF7ED),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFFDBA74), width: 1.15),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.local_offer_outlined, size: 13.5, color: Color(0xFFEA580C)),
+            const SizedBox(width: 5),
+            Text(
+              LanguageService.tr('List for Sale', 'عرض للبيع', 'دانان بۆ فرۆشتن', 'Satışa Çıkar'),
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFFEA580C),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showCouponBottomSheet(BuildContext context, double originalPrice, String productTitle) {
     showModalBottomSheet(
       context: context,
@@ -1141,6 +1347,478 @@ class _ApplyCouponModalState extends State<_ApplyCouponModal> {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ─── List for Sale Confirmation Dialog (Exact Client Mockup 2) ───────────────
+
+class _ListForSaleDialog extends StatefulWidget {
+  final String title;
+  final String imageUrl;
+  final double price;
+  final int? orderId;
+  final int? productId;
+
+  const _ListForSaleDialog({
+    required this.title,
+    required this.imageUrl,
+    required this.price,
+    required this.orderId,
+    required this.productId,
+  });
+
+  @override
+  State<_ListForSaleDialog> createState() => _ListForSaleDialogState();
+}
+
+class _ListForSaleDialogState extends State<_ListForSaleDialog> {
+  bool _isSubmitting = false;
+
+  String _formatPrice(double v) {
+    return v.truncateToDouble() == v ? v.toInt().toString() : v.toStringAsFixed(2);
+  }
+
+  Future<void> _onConfirm() async {
+    if (_isSubmitting) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _isSubmitting = true);
+
+    try {
+      final res = await sellerMarketplaceService.claimWonItemForSellers(
+        orderId: widget.orderId,
+        productId: widget.productId,
+      );
+      if (mounted) {
+        Navigator.of(context).pop(res);
+      }
+    } catch (e) {
+      if (mounted) {
+        Navigator.of(context).pop({
+          'success': false,
+          'message': e.toString(),
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isRTL = LanguageService.isRTL;
+    return Directionality(
+      textDirection: isRTL ? ui.TextDirection.rtl : ui.TextDirection.ltr,
+      child: Dialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Header: orange tag icon + "List for Sale"
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.local_offer_outlined,
+                    size: 22,
+                    color: Color(0xFFFF6B00),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    LanguageService.tr(
+                      'List for Sale',
+                      'عرض للبيع',
+                      'دانان بۆ فرۆشتن',
+                      'Satışa Çıkar',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF0F172A),
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Product preview card
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFF1F5F9)),
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        width: 56,
+                        height: 56,
+                        color: Colors.white,
+                        child: widget.imageUrl.isNotEmpty
+                            ? CachedNetworkImage(
+                                imageUrl: widget.imageUrl,
+                                fit: BoxFit.cover,
+                                placeholder: (_, __) => const Center(
+                                  child: SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFFF6B00)),
+                                  ),
+                                ),
+                                errorWidget: (_, __, ___) => const Icon(
+                                  Icons.inventory_2_outlined,
+                                  color: Color(0xFF94A3B8),
+                                  size: 26,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.inventory_2_outlined,
+                                color: Color(0xFF94A3B8),
+                                size: 26,
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          RichText(
+                            text: TextSpan(
+                              style: const TextStyle(fontSize: 13, fontFamily: 'sans-serif'),
+                              children: [
+                                TextSpan(
+                                  text: '${LanguageService.tr('Price', 'السعر', 'نرخ', 'Fiyat')}: ',
+                                  style: const TextStyle(
+                                    color: Color(0xFF64748B),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: '\$${_formatPrice(widget.price)}',
+                                  style: const TextStyle(
+                                    color: Color(0xFF16A34A),
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 14.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // Peach wallet notice box
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFFFEDD5)),
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 34,
+                      height: 34,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned(
+                            top: 2,
+                            left: 2,
+                            child: Icon(Icons.monetization_on_outlined, size: 22, color: const Color(0xFFFF6B00).withValues(alpha: 0.9)),
+                          ),
+                          const Positioned(
+                            bottom: 2,
+                            right: 2,
+                            child: Icon(Icons.monetization_on_outlined, size: 20, color: Color(0xFFEA580C)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: RichText(
+                        text: TextSpan(
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            height: 1.38,
+                            color: Color(0xFF0F172A),
+                            fontWeight: FontWeight.w700,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: LanguageService.tr(
+                                'The amount will be deducted from your wallet, ',
+                                'سيتم خصم المبلغ من محفظتك، ',
+                                'بڕی پارەکە لە جزدانەکەت کەم دەکرێتەوە، ',
+                                'Tutar cüzdanınızdan düşülecektir, ',
+                              ),
+                            ),
+                            TextSpan(
+                              text: LanguageService.tr(
+                                'and the item will be yours.',
+                                'وسيكون المنتج ملكاً لك.',
+                                'وە بەرهەمەکە دەبێتە هی تۆ.',
+                                've ürün sizin olacaktır.',
+                              ),
+                              style: const TextStyle(
+                                color: Color(0xFFEA580C),
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Cancel / Confirm buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: OutlinedButton(
+                        onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF0F172A),
+                          side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: Text(
+                          LanguageService.tr('Cancel', 'إلغاء', 'پاشگەزبوونەوە', 'İptal'),
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: ElevatedButton(
+                        onPressed: _isSubmitting ? null : _onConfirm,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF6B00),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: _isSubmitting
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2.3, color: Colors.white),
+                              )
+                            : Text(
+                                LanguageService.tr('Confirm', 'تأكيد', 'پشتڕاستکردنەوە', 'Onayla'),
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Insufficient Balance Dialog (Exact Client Mockup 3) ─────────────────────
+
+class _InsufficientBalanceDialog extends StatelessWidget {
+  final VoidCallback onTopUp;
+
+  const _InsufficientBalanceDialog({required this.onTopUp});
+
+  @override
+  Widget build(BuildContext context) {
+    final isRTL = LanguageService.isRTL;
+    return Directionality(
+      textDirection: isRTL ? ui.TextDirection.rtl : ui.TextDirection.ltr,
+      child: Dialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Soft pink circle with red wallet + warning triangle badge
+              Container(
+                width: 86,
+                height: 86,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFEE2E2),
+                  shape: BoxShape.circle,
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Icon(
+                      Icons.account_balance_wallet_rounded,
+                      size: 46,
+                      color: Color(0xFFEF4444),
+                    ),
+                    Positioned(
+                      bottom: 14,
+                      left: 14,
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.warning_rounded,
+                          size: 22,
+                          color: Color(0xFFDC2626),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              Text(
+                LanguageService.tr(
+                  'Insufficient Balance',
+                  'رصيد غير كافٍ',
+                  'باڵانس بەش ناکات',
+                  'Yetersiz Bakiye',
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF0F172A),
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              Text(
+                LanguageService.tr(
+                  'You do not have enough balance.',
+                  'ليس لديك رصيد كافٍ.',
+                  'باڵانسی پێویستت نییە.',
+                  'Yeterli bakiyeniz bulunmamaktadır.',
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF334155),
+                ),
+              ),
+              const SizedBox(height: 3),
+
+              Text(
+                LanguageService.tr(
+                  'Please top up your wallet.',
+                  'يرجى شحن محفظتك.',
+                  'تکایە جزدانەکەت پڕبکەرەوە.',
+                  'Lütfen cüzdanınıza bakiye yükleyin.',
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFFFF6B00),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              Row(
+                children: [
+                  Expanded(
+                    flex: 10,
+                    child: SizedBox(
+                      height: 46,
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF0F172A),
+                          side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: Text(
+                          LanguageService.tr('Cancel', 'إلغاء', 'پاشگەزبوونەوە', 'İptal'),
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 13,
+                    child: SizedBox(
+                      height: 46,
+                      child: ElevatedButton.icon(
+                        onPressed: onTopUp,
+                        icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+                        label: Text(
+                          LanguageService.tr(
+                            'Top Up Wallet',
+                            'شحن المحفظة',
+                            'پڕکردنەوەی جزدان',
+                            'Bakiye Yükle',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF6B00),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
