@@ -7,6 +7,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
+import '../widgets/sellers_bottom_nav_bar.dart';
+import '../widgets/language_dropdown_button.dart';
+import '../widgets/translated_text.dart';
 
 class SalesManagementScreen extends StatefulWidget {
   const SalesManagementScreen({super.key});
@@ -89,6 +92,7 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: const Color(0xFFF8FAFC),
+            bottomNavigationBar: const SellersBottomNavBar(currentRoute: '/sales-management'),
             body: SafeArea(
               child: Column(
                 children: [
@@ -112,10 +116,10 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
                         ),
                         Expanded(
                           child: Center(
-                            child: Image.asset('assets/images/iraq_bid_header_logo.png', height: 34, fit: BoxFit.contain),
+                            child: Image.asset('assets/images/iraq_bid_header_logo.png', height: 46, fit: BoxFit.contain),
                           ),
                         ),
-                        const SizedBox(width: 40),
+                        LanguageDropdownButton(compact: true, onChanged: () => setState(() {})),
                       ],
                     ),
                   ),
@@ -424,12 +428,81 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
     if (mine.isEmpty) {
       return Column(
         children: [
-          const SizedBox(height: 18),
-          Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(color: const Color(0xFFFFF1E6), borderRadius: BorderRadius.circular(28)),
-            child: const Icon(Icons.outbox_rounded, size: 52, color: _orange),
+          const SizedBox(height: 16),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.88, end: 1.0),
+            duration: const Duration(milliseconds: 650),
+            curve: Curves.elasticOut,
+            builder: (_, s, child) => Transform.scale(scale: s, child: child),
+            child: SizedBox(
+              width: 112,
+              height: 108,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    bottom: 6,
+                    child: Container(
+                      width: 82,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFED7AA).withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 12,
+                    child: Container(
+                      width: 72,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFEA580C).withValues(alpha: 0.28),
+                            blurRadius: 12,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.inventory_2_outlined, size: 28, color: Colors.white70),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 6,
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFF922B), Color(0xFFFF6B00)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 3),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFF6B00).withValues(alpha: 0.35),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(Icons.arrow_upward_rounded, size: 28, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 16),
           Text(
@@ -962,8 +1035,8 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('$label:', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
-              Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+              TranslatedText('$label:', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+              TranslatedText(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
             ],
           ),
         ),
@@ -1040,7 +1113,7 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                          child: TranslatedText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
                         ),
                         if (topRight != null) topRight,
                       ],

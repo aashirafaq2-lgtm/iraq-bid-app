@@ -53,12 +53,12 @@ void main() async {
     // Initialize deep link handling for referral codes
     _initDeepLinks();
 
-    // Initialize New Services (non-blocking for Socket & FCM so iOS UI renders immediately)
+    // Initialize New Services (non-blocking for Socket, LocalNotif & FCM so Splash paints on frame 1)
     SocketService().init();
-    await LocalNotificationService().init();
     
     runApp(const MyApp());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await LocalNotificationService().init();
       await FcmNotificationService().init();
       await FcmNotificationService().requestPermissionAndSyncToken();
     });

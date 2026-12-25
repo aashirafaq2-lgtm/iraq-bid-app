@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
+import '../widgets/sellers_bottom_nav_bar.dart';
+import '../widgets/language_dropdown_button.dart';
+import '../widgets/translated_text.dart';
 
 class SellerStoreScreen extends StatefulWidget {
   final int sellerId;
@@ -66,6 +69,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: const Color(0xFFF8FAFC),
+            bottomNavigationBar: const SellersBottomNavBar(currentRoute: '/sellers'),
             body: SafeArea(
               child: _loading
                   ? const Center(child: CircularProgressIndicator(color: Color(0xFFFF6B00)))
@@ -81,9 +85,11 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                                 _btn(isRTL ? Icons.chevron_right_rounded : Icons.chevron_left_rounded, () => context.pop()),
                                 Expanded(
                                   child: Center(
-                                    child: Image.asset('assets/images/iraq_bid_header_logo.png', height: 34, fit: BoxFit.contain),
+                                    child: Image.asset('assets/images/iraq_bid_header_logo.png', height: 46, fit: BoxFit.contain),
                                   ),
                                 ),
+                                LanguageDropdownButton(compact: true, onChanged: () => setState(() {})),
+                                const SizedBox(width: 6),
                                 _btn(Icons.share_outlined, () => Share.share('$storeName on IRAQ BID')),
                               ],
                             ),
@@ -144,7 +150,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                                     Row(
                                       children: [
                                         Flexible(
-                                          child: Text(
+                                          child: TranslatedText(
                                             storeName,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
@@ -218,55 +224,65 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                                 final cur = double.tryParse('${item['current_bid'] ?? 0}') ?? 0;
                                 final start = double.tryParse('${item['starting_bid'] ?? 1}') ?? 1;
                                 final price = isAuction ? (cur > 0 ? cur : start) : (double.tryParse('${item['selling_price'] ?? 0}') ?? 0);
-                                return GestureDetector(
-                                  onTap: () => context.push('/seller-product/${item['id']}'),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(18),
-                                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Expanded(
-                                          child: ClipRRect(
-                                            borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
-                                            child: Container(
-                                              width: double.infinity,
-                                              color: const Color(0xFFF8FAFC),
-                                              child: img.isNotEmpty
-                                                  ? CachedNetworkImage(imageUrl: img, fit: BoxFit.cover)
-                                                  : const Icon(Icons.inventory_2_outlined, size: 32, color: Color(0xFF94A3B8)),
+                                return TweenAnimationBuilder<double>(
+                                  tween: Tween(begin: 0, end: 1),
+                                  duration: Duration(milliseconds: 280 + (idx.clamp(0, 8) * 55)),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (_, val, child) => Opacity(
+                                    opacity: val,
+                                    child: Transform.translate(offset: Offset(0, (1 - val) * 16), child: child),
+                                  ),
+                                  child: GestureDetector(
+                                    onTap: () => context.push('/seller-product/${item['id']}'),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(18),
+                                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 3))],
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Expanded(
+                                            child: ClipRRect(
+                                              borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
+                                              child: Container(
+                                                width: double.infinity,
+                                                color: const Color(0xFFF8FAFC),
+                                                child: img.isNotEmpty
+                                                    ? CachedNetworkImage(imageUrl: img, fit: BoxFit.cover)
+                                                    : const Icon(Icons.inventory_2_outlined, size: 32, color: Color(0xFF94A3B8)),
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                        Padding(
-                                          padding: const EdgeInsets.all(10),
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text((item['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                                              const SizedBox(height: 5),
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                                decoration: BoxDecoration(
-                                                  color: isAuction ? const Color(0xFFFFF1E6) : const Color(0xFFF3E8FF),
-                                                  borderRadius: BorderRadius.circular(7),
+                                          Padding(
+                                            padding: const EdgeInsets.all(10),
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                TranslatedText((item['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                                                const SizedBox(height: 5),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                                  decoration: BoxDecoration(
+                                                    color: isAuction ? const Color(0xFFFFF1E6) : const Color(0xFFF3E8FF),
+                                                    borderRadius: BorderRadius.circular(7),
+                                                  ),
+                                                  child: Text(
+                                                    isAuction
+                                                        ? LanguageService.tr('Auction', 'مزاد', 'مەزاد', 'Açık Artırma')
+                                                        : LanguageService.tr('Direct Buy', 'شراء مباشر', 'کڕینی ڕاستەوخۆ', 'Doğrudan Al'),
+                                                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: isAuction ? const Color(0xFFEA580C) : const Color(0xFF7C3AED)),
+                                                  ),
                                                 ),
-                                                child: Text(
-                                                  isAuction
-                                                      ? LanguageService.tr('Auction', 'مزاد', 'مەزاد', 'Açık Artırma')
-                                                      : LanguageService.tr('Direct Buy', 'شراء مباشر', 'کڕینی ڕاستەوخۆ', 'Doğrudan Al'),
-                                                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: isAuction ? const Color(0xFFEA580C) : const Color(0xFF7C3AED)),
-                                                ),
-                                              ),
-                                              const SizedBox(height: 5),
-                                              Text('\$${price % 1 == 0 ? price.toInt() : price.toStringAsFixed(2)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFFFF6B00))),
-                                            ],
+                                                const SizedBox(height: 5),
+                                                Text('\$${price % 1 == 0 ? price.toInt() : price.toStringAsFixed(2)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFFFF6B00))),
+                                              ],
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 );

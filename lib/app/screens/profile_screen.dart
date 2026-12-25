@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../services/storage_service.dart';
 import '../services/api_service.dart';
 import '../services/language_service.dart';
+import '../widgets/language_dropdown_button.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -129,9 +130,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (context, locale, _) {
         final isArabic = locale.languageCode == 'ar' ||
             LanguageService.getLanguageName() == 'Arabic';
+        final isRTL = LanguageService.isRTL;
 
         return Directionality(
-          textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+          textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: const Color(0xFFFFFFFF),
             appBar: AppBar(
@@ -150,7 +152,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 },
               ),
               title: Text(
-                isArabic ? 'الملف الشخصي' : 'Account & Profile',
+                LanguageService.tr('My Profile', 'الملف الشخصي', 'پڕۆفایلەکەم', 'Profilim'),
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -159,12 +161,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               actions: [
-                IconButton(
-                  icon: const Icon(Icons.language_rounded,
-                      color: Color(0xFF0284C7), size: 22),
-                  onPressed: () => _showLanguageSelector(context, isArabic),
+                Padding(
+                  padding: const EdgeInsets.only(right: 10, left: 6),
+                  child: LanguageDropdownButton(
+                    compact: true,
+                    onChanged: () => setState(() {}),
+                  ),
                 ),
-                const SizedBox(width: 8),
               ],
             ),
             body: _isLoading

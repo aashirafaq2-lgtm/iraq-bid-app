@@ -19,10 +19,10 @@ class BottomNavBar extends StatelessWidget {
     return ValueListenableBuilder<Locale>(
       valueListenable: LanguageService.languageNotifier,
       builder: (context, locale, _) {
-        final isArabic = LanguageService.isArabic;
+        final isRTL = LanguageService.isRTL;
 
         return Directionality(
-          textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+          textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Container(
             decoration: BoxDecoration(
               color: Colors.white,

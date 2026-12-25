@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
+import '../widgets/sellers_bottom_nav_bar.dart';
+import '../widgets/language_dropdown_button.dart';
+import '../widgets/translated_text.dart';
 import '../services/storage_service.dart';
 import '../widgets/bid_confirm_sheet.dart';
 
@@ -24,7 +27,6 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
   int _activeImage = 0;
   int _infoTab = 0; // 0 = Description, 1 = Conditions
   double _bidAmount = 1;
-  bool _liked = false;
   Timer? _timer;
 
   @override
@@ -312,6 +314,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: Colors.white,
+            bottomNavigationBar: const SellersBottomNavBar(currentRoute: '/sellers'),
             body: SafeArea(
               child: _loading
                   ? const Center(child: CircularProgressIndicator(color: Color(0xFFFF6B00)))
@@ -358,18 +361,14 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                 _iconCircle(isRTL ? Icons.chevron_right_rounded : Icons.chevron_left_rounded, () => context.pop()),
                 Expanded(
                   child: Center(
-                    child: Image.asset('assets/images/iraq_bid_header_logo.png', height: 34, fit: BoxFit.contain),
+                    child: Image.asset('assets/images/iraq_bid_header_logo.png', height: 46, fit: BoxFit.contain),
                   ),
                 ),
+                LanguageDropdownButton(compact: true, onChanged: () => setState(() {})),
+                const SizedBox(width: 6),
                 _iconCircle(Icons.share_outlined, () {
                   Share.share('${item['title']} - IRAQ BID Sellers');
                 }),
-                const SizedBox(width: 8),
-                _iconCircle(
-                  _liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                  () => setState(() => _liked = !_liked),
-                  color: _liked ? const Color(0xFFEF4444) : const Color(0xFF0F172A),
-                ),
               ],
             ),
           ),
@@ -476,13 +475,13 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                TranslatedText(
                   (item['title'] ?? '').toString(),
                   style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFF0F172A), height: 1.2),
                 ),
                 if ((item['subtitle'] ?? '').toString().trim().isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(
+                  TranslatedText(
                     item['subtitle'].toString(),
                     style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
                   ),
@@ -495,7 +494,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                     children: [
                       const Icon(Icons.storefront_rounded, size: 17, color: Color(0xFF0F172A)),
                       const SizedBox(width: 6),
-                      Text(
+                      TranslatedText(
                         storeName,
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
                       ),
@@ -686,9 +685,32 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${LanguageService.tr('Bidders', 'المزايدون', 'مەزادکەران', 'Teklif Verenler')} (${bids.length})',
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${LanguageService.tr('Bidders', 'المزايدون', 'مەزادکەران', 'Teklif Verenler')} (${bids.length})',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+                        ),
+                        if (bids.isNotEmpty)
+                          GestureDetector(
+                            onTap: () => _showAllBiddersSheet(bids),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  LanguageService.tr('View All', 'عرض الكل', 'بینینی هەمووی', 'Tümünü Gör'),
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFFFF6B00)),
+                                ),
+                                Icon(
+                                  isRTL ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                                  size: 16,
+                                  color: const Color(0xFFFF6B00),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     if (bids.isEmpty)
@@ -829,10 +851,10 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => setState(() => _liked = !_liked),
-                      icon: Icon(_liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 18, color: _liked ? const Color(0xFFEF4444) : const Color(0xFF0F172A)),
+                      onPressed: () => context.push('/seller-store/$sellerId'),
+                      icon: const Icon(Icons.storefront_outlined, size: 18, color: Color(0xFF7C3AED)),
                       label: Text(
-                        LanguageService.tr('Add to Wishlist', 'أضف للمفضلة', 'بۆ دڵخوازەکان', 'Favorilere Ekle'),
+                        LanguageService.tr('View Store', 'عرض المتجر', 'بینینی دوکان', 'Mağazayı Gör'),
                         style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 13),
                       ),
                       style: OutlinedButton.styleFrom(
@@ -934,7 +956,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                                   decoration: const BoxDecoration(color: Color(0xFFFF6B00), shape: BoxShape.circle),
                                 ),
                                 Expanded(
-                                  child: Text(line.trim(), style: const TextStyle(fontSize: 13.5, color: Color(0xFF1E293B), height: 1.4)),
+                                  child: TranslatedText(line.trim(), style: const TextStyle(fontSize: 13.5, color: Color(0xFF1E293B), height: 1.4)),
                                 ),
                               ],
                             ),
@@ -957,6 +979,79 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 20, color: color)),
+      ),
+    );
+  }
+
+  Future<void> _showAllBiddersSheet(List<Map> bids) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.62,
+        minChildSize: 0.35,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (_, ctrl) => Column(
+          children: [
+            const SizedBox(height: 10),
+            Container(width: 44, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(4))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+              child: Row(
+                children: [
+                  Text(
+                    '${LanguageService.tr('All Bidders', 'جميع المزايدين', 'هەموو مەزادکەران', 'Tüm Teklif Verenler')} (${bids.length})',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                  ),
+                  const Spacer(),
+                  IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(ctx)),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView.separated(
+                controller: ctrl,
+                padding: const EdgeInsets.all(16),
+                itemCount: bids.length,
+                separatorBuilder: (_, __) => const Divider(height: 14, color: Color(0xFFF1F5F9)),
+                itemBuilder: (_, idx) {
+                  final b = bids[idx];
+                  final color = idx == 0
+                      ? const Color(0xFFF59E0B)
+                      : idx == 1
+                          ? const Color(0xFF94A3B8)
+                          : idx == 2
+                              ? const Color(0xFFB45309)
+                              : const Color(0xFFCBD5E1);
+                  return Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(color: color.withValues(alpha: 0.2), shape: BoxShape.circle),
+                        child: Icon(idx < 3 ? Icons.workspace_premium_rounded : Icons.person_rounded, size: 17, color: color),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text((b['bidder_name'] ?? 'Bidder').toString(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                      ),
+                      Text(
+                        _fmtMoney(double.tryParse('${b['amount'] ?? 0}') ?? 0),
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: Color(0xFFFF6B00)),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(_ago(b['created_at']), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
