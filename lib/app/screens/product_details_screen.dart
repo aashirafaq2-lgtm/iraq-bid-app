@@ -43,7 +43,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
   Duration _remainingTime = const Duration(hours: 23, minutes: 59, seconds: 45);
 
   // Stepper Bid State
-  int _bidAmount = 17;
+  int _bidAmount = 0;
   bool _isSubmittingBid = false;
 
   // Our Products Auto Bid State (completely separate from Sellers)
@@ -314,10 +314,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
           }
         }
 
+        final bool isFirstLoad = _product == null;
         setState(() {
           _product = prod;
           _isLiked = inWish;
-          _bidAmount = (_product == null || _bidAmount < nextBid) ? nextBid : _bidAmount;
+          _bidAmount = (isFirstLoad || _bidAmount < nextBid) ? nextBid : _bidAmount;
           _similarProducts = allProds.where((p) => p.id != prod.id).toList();
           _productBids = fetchedBids;
           _uniqueBiddersCount = uniqueBidders;
