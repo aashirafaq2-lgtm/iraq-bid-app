@@ -28,6 +28,8 @@ class _SellersScreenState extends State<SellersScreen> {
   int _gridColumns = 2; // 1 = 1x1, 2 = 2x2, 3 = 3x3
   bool _loading = true;
   List<Map<String, dynamic>> _items = [];
+  int _auctionCount = 0;
+  int _directBuyCount = 0;
   final Set<int> _wishlisted = {};
 
   static const List<Map<String, dynamic>> _categories = [
@@ -72,6 +74,16 @@ class _SellersScreenState extends State<SellersScreen> {
           _loading = false;
         });
       }
+      // Refresh live counts for Bids vs Direct Buy tabs so newly approved items are immediately visible
+      try {
+        final all = await sellerMarketplaceService.fetchListings();
+        if (mounted) {
+          setState(() {
+            _auctionCount = all.where((e) => e['selling_method'] == 'auction').length;
+            _directBuyCount = all.where((e) => e['selling_method'] == 'direct_buy').length;
+          });
+        }
+      } catch (_) {}
       if (await StorageService.isLoggedIn()) {
         try {
           final wl = await sellerMarketplaceService.fetchMySellerWishlist();
@@ -488,7 +500,7 @@ class _SellersScreenState extends State<SellersScreen> {
                     Icon(Icons.gavel_rounded, size: 18, color: isBids ? Colors.white : const Color(0xFF1E293B)),
                     const SizedBox(width: 8),
                     Text(
-                      LanguageService.tr('Bids', 'المزادات', 'مەزادەکان', 'Teklifler'),
+                      '${LanguageService.tr('Bids', 'المزادات', 'مەزادەکان', 'Teklifler')}${_auctionCount > 0 ? ' ($_auctionCount)' : ''}',
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w800,
@@ -524,7 +536,7 @@ class _SellersScreenState extends State<SellersScreen> {
                     Icon(Icons.shopping_cart_outlined, size: 18, color: !isBids ? Colors.white : const Color(0xFF1E293B)),
                     const SizedBox(width: 8),
                     Text(
-                      LanguageService.tr('Direct Buy', 'شراء مباشر', 'کڕینی ڕاستەوخۆ', 'Doğrudan Al'),
+                      '${LanguageService.tr('Direct Buy', 'شراء مباشر', 'کڕینی ڕاستەوخۆ', 'Doğrudan Al')}${_directBuyCount > 0 ? ' ($_directBuyCount)' : ''}',
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w800,

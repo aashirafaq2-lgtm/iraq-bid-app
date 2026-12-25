@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +30,7 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
   List<Map<String, dynamic>> _returnedCompany = [];
   List<Map<String, dynamic>> _listings = [];
   Map<String, dynamic> _counts = {};
+  Timer? _ticker;
 
   static const Color _red = Color(0xFFDC2626);
   static const Color _orange = Color(0xFFFF6B00);
@@ -38,6 +40,32 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
     super.initState();
     _mainTab = widget.initialTab;
     _load();
+    _ticker = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  String _timeLeft(dynamic endRaw) {
+    if (endRaw == null) return '--';
+    final end = DateTime.tryParse(endRaw.toString());
+    if (end == null) return '--';
+    final diff = end.difference(DateTime.now());
+    if (diff.isNegative) {
+      return LanguageService.tr('Ended', 'انتهى', 'تەواو بوو', 'Bitti');
+    }
+    if (diff.inDays > 0) {
+      return '${diff.inDays}d ${diff.inHours % 24}h ${diff.inMinutes % 60}m';
+    }
+    if (diff.inHours > 0) {
+      return '${diff.inHours}h ${diff.inMinutes % 60}m';
+    }
+    return '${diff.inMinutes}m';
   }
 
   @override
@@ -733,8 +761,40 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
                 ],
               ),
               actions: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  if (isAuction)
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF1F2),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFFECDD3)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.schedule_rounded, size: 15, color: _red),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                '${LanguageService.tr('Ends in:', 'ينتهي خلال:', 'کۆتایی دێت:', 'Kalan:')} ${_timeLeft(l['auction_end_time'])}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: _red,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    const Spacer(),
+                  const SizedBox(width: 8),
                   OutlinedButton.icon(
                     onPressed: () async {
                       await sellerMarketplaceService.cancelListing((l['id'] as num).toInt());
