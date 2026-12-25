@@ -158,6 +158,7 @@ class _WalletScreenState extends State<WalletScreen> {
               child: ElevatedButton.icon(
                 onPressed: () async {
                   HapticFeedback.lightImpact();
+                  final messenger = ScaffoldMessenger.of(context);
                   Navigator.of(ctx).pop();
                   String number = '+9647708152898';
                   try {
@@ -167,9 +168,41 @@ class _WalletScreenState extends State<WalletScreen> {
                     }
                   } catch (_) {}
                   final cleanNum = number.replaceAll(RegExp(r'[^\d]'), '');
-                  final waUri = Uri.parse('https://wa.me/$cleanNum?text=${Uri.encodeComponent(isArabic ? "مرحباً قسم الحسابات، أريد شحن رصيد محفظتي في مزاد العراق" : "Hello Accounts Dept, I want to deposit funds into my Iraq Bid wallet.")}');
-                  if (await canLaunchUrl(waUri)) {
-                    await launchUrl(waUri, mode: LaunchMode.externalApplication);
+                  final encodedMsg = Uri.encodeComponent(
+                    isArabic
+                        ? 'مرحباً قسم الحسابات، أريد شحن رصيد محفظتي في مزاد العراق'
+                        : 'Hello Accounts Dept, I want to deposit funds into my Iraq Bid wallet.',
+                  );
+                  final nativeUri = Uri.parse('whatsapp://send?phone=$cleanNum&text=$encodedMsg');
+                  final webUri = Uri.parse('https://wa.me/$cleanNum?text=$encodedMsg');
+
+                  bool launched = false;
+                  try {
+                    launched = await launchUrl(nativeUri, mode: LaunchMode.externalApplication);
+                  } catch (_) {}
+                  if (!launched) {
+                    try {
+                      launched = await launchUrl(webUri, mode: LaunchMode.externalApplication);
+                    } catch (_) {}
+                  }
+                  if (!launched) {
+                    try {
+                      launched = await launchUrl(webUri, mode: LaunchMode.platformDefault);
+                    } catch (_) {}
+                  }
+                  if (!launched) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        backgroundColor: const Color(0xFFDC2626),
+                        behavior: SnackBarBehavior.floating,
+                        content: Text(
+                          isArabic
+                              ? 'تعذر فتح واتساب. تواصل على الرقم: +$cleanNum'
+                              : 'Could not open WhatsApp. Please message: +$cleanNum',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    );
                   }
                 },
                 icon: const Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 20),
@@ -596,49 +629,56 @@ class _WalletScreenState extends State<WalletScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 18,
-                              backgroundColor: isPositive
-                                  ? const Color(0xFFECFDF5)
-                                  : const Color(0xFFFEF2F2),
-                              child: Icon(
-                                isPositive
-                                    ? Icons.add_rounded
-                                    : Icons.remove_rounded,
-                                color: isPositive
-                                    ? const Color(0xFF10B981)
-                                    : const Color(0xFFEF4444),
-                                size: 18,
+                        Expanded(
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 18,
+                                backgroundColor: isPositive
+                                    ? const Color(0xFFECFDF5)
+                                    : const Color(0xFFFEF2F2),
+                                child: Icon(
+                                  isPositive
+                                      ? Icons.add_rounded
+                                      : Icons.remove_rounded,
+                                  color: isPositive
+                                      ? const Color(0xFF10B981)
+                                      : const Color(0xFFEF4444),
+                                  size: 18,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  t['description'] ?? (isArabic ? 'عملية مالية' : 'Transaction'),
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF0F172A),
-                                  ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      t['description'] ?? (isArabic ? 'عملية مالية' : 'Transaction'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      t['created_at'] != null
+                                          ? t['created_at'].toString().substring(0, 10)
+                                          : 'Recent',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: Color(0xFF94A3B8),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  t['created_at'] != null
-                                      ? t['created_at'].toString().substring(0, 10)
-                                      : 'Recent',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: Color(0xFF94A3B8),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           '${isPositive ? '+' : '-'}\$${amount.abs().toStringAsFixed(2)}',
                           style: TextStyle(
