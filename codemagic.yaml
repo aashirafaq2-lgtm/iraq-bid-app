@@ -6,19 +6,13 @@ workflows:
     integrations:
       app_store_connect: codemagic
     environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.iraqbid.app
       flutter: stable
       xcode: latest
       cocoapods: default
     scripts:
-      - name: Initialize keychain & fetch signing files
-        script: |
-          keychain initialize
-          openssl genrsa -out /tmp/cert_key.pem 2048
-          app-store-connect fetch-signing-files "com.iraqbid.app" \
-            --type IOS_APP_STORE \
-            --certificate-key=@file:/tmp/cert_key.pem \
-            --create
-          keychain add-certificates
       - name: Set up code signing settings on Xcode project
         script: |
           xcode-project use-profiles
