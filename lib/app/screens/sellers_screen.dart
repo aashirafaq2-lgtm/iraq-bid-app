@@ -7,7 +7,7 @@ import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
 import '../widgets/sellers_bottom_nav_bar.dart';
 import '../widgets/language_dropdown_button.dart';
-import '../widgets/luxury_banner_carousel.dart';
+import '../widgets/sellers_banner_carousel.dart';
 import '../widgets/iraq_bid_brand_logo.dart';
 import '../services/storage_service.dart';
 
@@ -162,11 +162,11 @@ class _SellersScreenState extends State<SellersScreen> {
                       ),
                     ),
 
-                    // 5 Animated Luxury Promo Banners Carousel (Purple Sellers banner removed per user request)
+                    // Independent Sellers-Only Slideshow Carousel (decoupled from Our Products)
                     const SliverToBoxAdapter(
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(12, 2, 12, 14),
-                        child: RepaintBoundary(child: LuxuryBannerCarousel()),
+                        child: RepaintBoundary(child: SellersBannerCarousel()),
                       ),
                     ),
 

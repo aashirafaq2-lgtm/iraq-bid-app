@@ -75,6 +75,17 @@ class SellerMarketplaceService {
     return e.toString().replaceFirst('Exception: ', '');
   }
 
+  Future<List<Map<String, dynamic>>> fetchSellerBanners() async {
+    try {
+      final res = await _dio.get('/banners');
+      final list = res.data?['data'];
+      if (list is List) {
+        return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
   Future<List<Map<String, dynamic>>> fetchListings({
     String? method,
     String? category,
