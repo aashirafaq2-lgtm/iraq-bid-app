@@ -10,7 +10,7 @@ import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
 import '../widgets/sellers_bottom_nav_bar.dart';
 import '../widgets/language_dropdown_button.dart';
-import '../widgets/translated_text.dart';
+import '../widgets/iraq_bid_brand_logo.dart';
 
 class SalesManagementScreen extends StatefulWidget {
   final int initialTab;
@@ -109,10 +109,7 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
   int _c(String k) => (_counts[k] is num) ? (_counts[k] as num).toInt() : 0;
   double _d(String k) => double.tryParse('${_counts[k] ?? 0}') ?? 0;
 
-  String _fmt(dynamic v) {
-    final n = double.tryParse('${v ?? 0}') ?? 0;
-    return n % 1 == 0 ? '\$${n.toInt()}' : '\$${n.toStringAsFixed(2)}';
-  }
+  String _fmt(dynamic v) => SellerMarketplaceService.formatIqd(v);
 
   String _fmtDate(dynamic raw) {
     final dt = DateTime.tryParse((raw ?? '').toString());
@@ -154,7 +151,7 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
                         ),
                         Expanded(
                           child: Center(
-                            child: Image.asset('assets/images/iraq_bid_header_logo.png', height: 46, fit: BoxFit.contain),
+                            child: const IraqBidBrandLogo(height: 34),
                           ),
                         ),
                         LanguageDropdownButton(compact: true, onChanged: () => setState(() {})),
@@ -1105,8 +1102,8 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TranslatedText('$label:', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
-              TranslatedText(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+              Text('$label:', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+              Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
             ],
           ),
         ),
@@ -1183,7 +1180,7 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: TranslatedText(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+                          child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
                         ),
                         if (topRight != null) topRight,
                       ],
@@ -1505,8 +1502,9 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       labelText: sellingMethod == 'auction'
-                          ? LanguageService.tr('Starting Bid (\$ USD) *', 'بداية المزاد (\$) *', 'نرخی دەستپێک (\$) *', 'Başlangıç Teklifi (\$) *')
-                          : LanguageService.tr('Selling Price (\$ USD) *', 'سعر البيع (\$) *', 'نرخی فرۆشتن (\$) *', 'Satış Fiyatı (\$) *'),
+                          ? LanguageService.tr('Starting Bid (IQD) *', 'بداية المزاد (IQD) *', 'نرخی دەستپێک (IQD) *', 'Başlangıç Teklifi (IQD) *')
+                          : LanguageService.tr('Selling Price (IQD) *', 'سعر البيع (IQD) *', 'نرخی فرۆشتن (IQD) *', 'Satış Fiyatı (IQD) *'),
+                      suffixText: 'IQD',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                   ),
@@ -1569,7 +1567,8 @@ class _SalesManagementScreenState extends State<SalesManagementScreen> {
                                   'images': uploadedUrls,
                                   'selling_method': sellingMethod,
                                   'purchase_price': prefill?['purchase_price'] ?? 0,
-                                  'starting_bid': sellingMethod == 'auction' ? p : 1,
+                                  'starting_bid': sellingMethod == 'auction' ? p : 1000,
+                                  'bid_increment': 1000,
                                   'selling_price': sellingMethod == 'direct_buy' ? p : 0,
                                   'duration_hours': durationHours,
                                 });

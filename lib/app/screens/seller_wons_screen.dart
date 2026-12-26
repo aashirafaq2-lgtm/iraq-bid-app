@@ -7,7 +7,7 @@ import '../services/seller_marketplace_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/language_dropdown_button.dart';
 import '../widgets/sellers_bottom_nav_bar.dart';
-import '../widgets/translated_text.dart';
+import '../widgets/iraq_bid_brand_logo.dart';
 
 /// Dedicated Sellers Wons screen — shows ONLY auctions won & direct purchases
 /// made in the Sellers section. Zero emojis used.
@@ -55,10 +55,7 @@ class _SellerWonsScreenState extends State<SellerWonsScreen> {
     }
   }
 
-  String _fmt(dynamic v) {
-    final n = double.tryParse('${v ?? 0}') ?? 0;
-    return n % 1 == 0 ? '\$${n.toInt()}' : '\$${n.toStringAsFixed(2)}';
-  }
+  String _fmt(dynamic v) => SellerMarketplaceService.formatIqd(v);
 
   String _fmtDate(dynamic raw) {
     final dt = DateTime.tryParse((raw ?? '').toString());
@@ -103,7 +100,7 @@ class _SellerWonsScreenState extends State<SellerWonsScreen> {
                         ),
                         Expanded(
                           child: Center(
-                            child: Image.asset('assets/images/iraq_bid_header_logo.png', height: 46, fit: BoxFit.contain),
+                            child: const IraqBidBrandLogo(height: 34),
                           ),
                         ),
                         LanguageDropdownButton(compact: true, onChanged: () => setState(() {})),
@@ -216,7 +213,7 @@ class _SellerWonsScreenState extends State<SellerWonsScreen> {
                   ],
                 ),
                 const SizedBox(height: 5),
-                TranslatedText(
+                Text(
                   (item['title'] ?? '').toString(),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

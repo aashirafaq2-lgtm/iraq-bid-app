@@ -1,12 +1,13 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
 import '../widgets/sellers_bottom_nav_bar.dart';
 import '../widgets/language_dropdown_button.dart';
-import '../widgets/translated_text.dart';
+import '../widgets/iraq_bid_brand_logo.dart';
 
 class SellerStoreScreen extends StatefulWidget {
   final int sellerId;
@@ -85,12 +86,32 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                                 _btn(isRTL ? Icons.chevron_right_rounded : Icons.chevron_left_rounded, () => context.pop()),
                                 Expanded(
                                   child: Center(
-                                    child: Image.asset('assets/images/iraq_bid_header_logo.png', height: 46, fit: BoxFit.contain),
+                                    child: const IraqBidBrandLogo(height: 34),
                                   ),
                                 ),
                                 LanguageDropdownButton(compact: true, onChanged: () => setState(() {})),
                                 const SizedBox(width: 6),
-                                _btn(Icons.share_outlined, () => Share.share('$storeName on IRAQ BID')),
+                                Builder(
+                                  builder: (btnCtx) => _btn(Icons.share_outlined, () async {
+                                    final messenger = ScaffoldMessenger.of(btnCtx);
+                                    final shareText = '$storeName - ${LanguageService.tr('IRAQ BID Sellers', 'بائعي مزاد العراق', 'فرۆشیارانی مزادی عێراق', 'IRAQ BID Satıcılar')}\nhttps://link.iraqbid.net/seller-store/${widget.sellerId}';
+                                    try {
+                                      final box = btnCtx.findRenderObject() as RenderBox?;
+                                      final origin = box != null ? (box.localToGlobal(Offset.zero) & box.size) : null;
+                                      await Share.share(shareText, sharePositionOrigin: origin);
+                                    } catch (_) {
+                                      await Clipboard.setData(ClipboardData(text: shareText));
+                                      if (mounted) {
+                                        messenger.showSnackBar(
+                                          SnackBar(
+                                            backgroundColor: const Color(0xFF16A34A),
+                                            content: Text(LanguageService.tr('Store link copied to clipboard', 'تم نسخ رابط المتجر', 'لینکی دوکان کۆپی کرا', 'Mağaza bağlantısı kopyalandı')),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  }),
+                                ),
                               ],
                             ),
                           ),
@@ -150,7 +171,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                                     Row(
                                       children: [
                                         Flexible(
-                                          child: TranslatedText(
+                                          child: Text(
                                             storeName,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
@@ -261,7 +282,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                                             child: Column(
                                               crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
-                                                TranslatedText((item['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                                                Text((item['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                                                 const SizedBox(height: 5),
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -277,7 +298,7 @@ class _SellerStoreScreenState extends State<SellerStoreScreen> {
                                                   ),
                                                 ),
                                                 const SizedBox(height: 5),
-                                                Text('\$${price % 1 == 0 ? price.toInt() : price.toStringAsFixed(2)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFFFF6B00))),
+                                                Text(SellerMarketplaceService.formatIqd(price), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFFFF6B00))),
                                               ],
                                             ),
                                           ),

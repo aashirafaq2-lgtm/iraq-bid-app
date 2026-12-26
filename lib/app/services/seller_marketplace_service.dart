@@ -54,6 +54,16 @@ class SellerMarketplaceService {
     return [];
   }
 
+  static String formatIqd(dynamic raw) {
+    final numVal = (raw is num) ? raw.toDouble() : (double.tryParse('${raw ?? 0}') ?? 0.0);
+    final rounded = numVal.round();
+    final absStr = rounded.abs().toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
+    return '${rounded < 0 ? '-' : ''}$absStr IQD';
+  }
+
   static String extractError(Object e) {
     if (e is DioException) {
       final data = e.response?.data;

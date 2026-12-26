@@ -7,7 +7,7 @@ import '../services/seller_marketplace_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/language_dropdown_button.dart';
 import '../widgets/sellers_bottom_nav_bar.dart';
-import '../widgets/translated_text.dart';
+import '../widgets/iraq_bid_brand_logo.dart';
 
 /// Dedicated Sellers Wishlist screen — shows ONLY favorites from Sellers listings.
 /// Zero emojis used.
@@ -114,7 +114,7 @@ class _SellerWishlistScreenState extends State<SellerWishlistScreen> {
                         ),
                         Expanded(
                           child: Center(
-                            child: Image.asset('assets/images/iraq_bid_header_logo.png', height: 46, fit: BoxFit.contain),
+                            child: const IraqBidBrandLogo(height: 34),
                           ),
                         ),
                         LanguageDropdownButton(compact: true, onChanged: () => setState(() {})),
@@ -234,7 +234,7 @@ class _SellerWishlistScreenState extends State<SellerWishlistScreen> {
                                               child: Column(
                                                 crossAxisAlignment: CrossAxisAlignment.start,
                                                 children: [
-                                                  TranslatedText(
+                                                  Text(
                                                     (item['title'] ?? '').toString(),
                                                     maxLines: 1,
                                                     overflow: TextOverflow.ellipsis,
@@ -242,8 +242,10 @@ class _SellerWishlistScreenState extends State<SellerWishlistScreen> {
                                                   ),
                                                   const SizedBox(height: 4),
                                                   Text(
-                                                    '\$${price % 1 == 0 ? price.toInt() : price.toStringAsFixed(2)}',
-                                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFFFF6B00)),
+                                                    SellerMarketplaceService.formatIqd(price),
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFFFF6B00)),
                                                   ),
                                                 ],
                                               ),

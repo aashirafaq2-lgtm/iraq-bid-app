@@ -8,7 +8,7 @@ import '../services/seller_marketplace_service.dart';
 import '../widgets/sellers_bottom_nav_bar.dart';
 import '../widgets/language_dropdown_button.dart';
 import '../widgets/luxury_banner_carousel.dart';
-import '../widgets/translated_text.dart';
+import '../widgets/iraq_bid_brand_logo.dart';
 import '../services/storage_service.dart';
 
 class SellersScreen extends StatefulWidget {
@@ -150,11 +150,7 @@ class _SellersScreenState extends State<SellersScreen> {
                             ),
                             Expanded(
                               child: Center(
-                                child: Image.asset(
-                                  'assets/images/iraq_bid_header_logo.png',
-                                  height: 46,
-                                  fit: BoxFit.contain,
-                                ),
+                                child: const IraqBidBrandLogo(height: 34),
                               ),
                             ),
                             LanguageDropdownButton(
@@ -621,7 +617,7 @@ class _SellersScreenState extends State<SellersScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                TranslatedText(
+                Text(
                   (item['title'] ?? '').toString(),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -668,9 +664,13 @@ class _SellersScreenState extends State<SellersScreen> {
                       style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(width: 5),
-                    Text(
-                      '\$${price % 1 == 0 ? price.toInt() : price.toStringAsFixed(2)}',
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFFF6B00)),
+                    Flexible(
+                      child: Text(
+                        SellerMarketplaceService.formatIqd(price),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: Color(0xFFFF6B00)),
+                      ),
                     ),
                   ],
                 ),
@@ -820,7 +820,7 @@ class _SellersScreenState extends State<SellersScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TranslatedText(
+                Text(
                   (item['title'] ?? '').toString(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -879,9 +879,13 @@ class _SellersScreenState extends State<SellersScreen> {
                       ),
                       const SizedBox(width: 4),
                     ],
-                    Text(
-                      '\$${price % 1 == 0 ? price.toInt() : price.toStringAsFixed(2)}',
-                      style: TextStyle(fontSize: compact ? 12.5 : 15, fontWeight: FontWeight.w900, color: const Color(0xFFFF6B00)),
+                    Flexible(
+                      child: Text(
+                        SellerMarketplaceService.formatIqd(price),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: compact ? 10.5 : 13.5, fontWeight: FontWeight.w900, color: const Color(0xFFFF6B00)),
+                      ),
                     ),
                   ],
                 ),

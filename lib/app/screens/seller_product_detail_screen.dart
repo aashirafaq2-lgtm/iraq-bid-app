@@ -8,7 +8,7 @@ import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
 import '../widgets/sellers_bottom_nav_bar.dart';
 import '../widgets/language_dropdown_button.dart';
-import '../widgets/translated_text.dart';
+import '../widgets/iraq_bid_brand_logo.dart';
 import '../services/storage_service.dart';
 
 class SellerProductDetailScreen extends StatefulWidget {
@@ -84,7 +84,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
     }
   }
 
-  String _fmtMoney(double v) => v % 1 == 0 ? '\$${v.toInt()}' : '\$${v.toStringAsFixed(2)}';
+  String _fmtMoney(double v) => SellerMarketplaceService.formatIqd(v);
 
   String _timeLeftText(dynamic endRaw) {
     if (endRaw == null) return '--:--:--';
@@ -408,7 +408,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                 controller: priceCtrl,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
-                  labelText: LanguageService.tr('Offer Amount (\$)', 'قيمة العرض (\$)', 'بڕی پێشنیار (\$)', 'Teklif Tutarı (\$)'),
+                  labelText: LanguageService.tr('Offer Amount (IQD)', 'قيمة العرض (IQD)', 'بڕی پێشنیار (IQD)', 'Teklif Tutarı (IQD)'),
                   prefixIcon: const Icon(Icons.attach_money_rounded, color: Color(0xFFFF6B00)),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 ),
@@ -524,14 +524,31 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                 _iconCircle(isRTL ? Icons.chevron_right_rounded : Icons.chevron_left_rounded, () => context.pop()),
                 Expanded(
                   child: Center(
-                    child: Image.asset('assets/images/iraq_bid_header_logo.png', height: 46, fit: BoxFit.contain),
+                    child: const IraqBidBrandLogo(height: 34),
                   ),
                 ),
                 LanguageDropdownButton(compact: true, onChanged: () => setState(() {})),
                 const SizedBox(width: 6),
-                _iconCircle(Icons.share_outlined, () {
-                  Share.share('${item['title']} - IRAQ BID Sellers');
-                }),
+                Builder(
+                  builder: (btnCtx) => _iconCircle(Icons.share_outlined, () async {
+                    final shareText = '${item['title']} - ${LanguageService.tr('IRAQ BID Sellers', 'بائعي مزاد العراق', 'فرۆشیارانی مزادی عێراق', 'IRAQ BID Satıcılar')}\nhttps://link.iraqbid.net/seller-product/${widget.listingId}';
+                    try {
+                      final box = btnCtx.findRenderObject() as RenderBox?;
+                      final origin = box != null ? (box.localToGlobal(Offset.zero) & box.size) : null;
+                      await Share.share(shareText, sharePositionOrigin: origin);
+                    } catch (_) {
+                      await Clipboard.setData(ClipboardData(text: shareText));
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: const Color(0xFF16A34A),
+                            content: Text(LanguageService.tr('Link copied to clipboard', 'تم نسخ الرابط', 'لینک کۆپی کرا', 'Bağlantı kopyalandı')),
+                          ),
+                        );
+                      }
+                    }
+                  }),
+                ),
                 const SizedBox(width: 6),
                 _iconCircle(
                   _wishlisted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
@@ -650,13 +667,13 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TranslatedText(
+                Text(
                   (item['title'] ?? '').toString(),
                   style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFF0F172A), height: 1.2),
                 ),
                 if ((item['subtitle'] ?? '').toString().trim().isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  TranslatedText(
+                  Text(
                     item['subtitle'].toString(),
                     style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
                   ),
@@ -669,7 +686,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                     children: [
                       const Icon(Icons.storefront_rounded, size: 17, color: Color(0xFF0F172A)),
                       const SizedBox(width: 6),
-                      TranslatedText(
+                      Text(
                         storeName,
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
                       ),
@@ -900,7 +917,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                                           decoration: InputDecoration(
                                             hintText: LanguageService.tr('Enter amount', 'أدخل المبلغ', 'بڕ بنووسە', 'Tutar girin'),
                                             hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                                            prefixText: '\$ ',
+                                            suffixText: 'IQD',
                                             filled: true,
                                             fillColor: Colors.white,
                                             contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1272,7 +1289,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                                   decoration: const BoxDecoration(color: Color(0xFFFF6B00), shape: BoxShape.circle),
                                 ),
                                 Expanded(
-                                  child: TranslatedText(line.trim(), style: const TextStyle(fontSize: 13.5, color: Color(0xFF1E293B), height: 1.4)),
+                                  child: Text(line.trim(), style: const TextStyle(fontSize: 13.5, color: Color(0xFF1E293B), height: 1.4)),
                                 ),
                               ],
                             ),

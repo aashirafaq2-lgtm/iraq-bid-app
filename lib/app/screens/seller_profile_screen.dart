@@ -6,6 +6,7 @@ import '../services/language_service.dart';
 import '../services/seller_marketplace_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/language_dropdown_button.dart';
+import '../widgets/iraq_bid_brand_logo.dart';
 import '../widgets/sellers_bottom_nav_bar.dart';
 
 /// Dedicated Sellers Profile screen matching Screenshot 7 pixel-for-pixel.
@@ -135,11 +136,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                         ),
                         Expanded(
                           child: Center(
-                            child: Image.asset(
-                              'assets/images/iraq_bid_header_logo.png',
-                              height: 46,
-                              fit: BoxFit.contain,
-                            ),
+                            child: const IraqBidBrandLogo(height: 34),
                           ),
                         ),
                         LanguageDropdownButton(compact: true, onChanged: () => setState(() {})),

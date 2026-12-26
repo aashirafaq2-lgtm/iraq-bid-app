@@ -6,7 +6,7 @@ import '../services/seller_marketplace_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/language_dropdown_button.dart';
 import '../widgets/sellers_bottom_nav_bar.dart';
-import '../widgets/translated_text.dart';
+import '../widgets/iraq_bid_brand_logo.dart';
 
 /// Dedicated Sellers Bids screen — shows ONLY bids placed on Sellers listings.
 /// Zero emojis used.
@@ -54,10 +54,7 @@ class _SellerBidsScreenState extends State<SellerBidsScreen> {
     }
   }
 
-  String _fmt(dynamic v) {
-    final n = double.tryParse('${v ?? 0}') ?? 0;
-    return n % 1 == 0 ? '\$${n.toInt()}' : '\$${n.toStringAsFixed(2)}';
-  }
+  String _fmt(dynamic v) => SellerMarketplaceService.formatIqd(v);
 
   @override
   Widget build(BuildContext context) {
@@ -96,11 +93,7 @@ class _SellerBidsScreenState extends State<SellerBidsScreen> {
                         ),
                         Expanded(
                           child: Center(
-                            child: Image.asset(
-                              'assets/images/iraq_bid_header_logo.png',
-                              height: 46,
-                              fit: BoxFit.contain,
-                            ),
+                            child: const IraqBidBrandLogo(height: 34),
                           ),
                         ),
                         LanguageDropdownButton(compact: true, onChanged: () => setState(() {})),
@@ -193,7 +186,7 @@ class _SellerBidsScreenState extends State<SellerBidsScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: TranslatedText(
+                        child: Text(
                           (item['title'] ?? '').toString(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
